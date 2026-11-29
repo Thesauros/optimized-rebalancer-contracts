@@ -1,0 +1,48 @@
+{
+  "network": "mainnet",
+  "chainId": "1",
+  "role": "spoke",
+  "profile": "stand",
+  "deployer": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+  "startBlock": 26522459,
+  "phase": 3,
+  "contracts": {
+    "Timelock": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+    "VaultFactory": "0xaFD923cc87EA625916BEa07743e5E73B75ABD91e",
+    "ProviderManager": "0x2a8b5c1d089c224ddaBA3a1D7C00c2788642D80E",
+    "CompoundV3Provider": "0xE3c28C1Cd740c8CD530677337de0b7C082824711",
+    "FluidProvider": "0x386b6872358981f199BF23f12c369dB26a5F2869",
+    "GauntletPrimeV2MorphoProvider": "0xf5d2233f63eB5f0e599C1C927880DaDd1c20837e",
+    "StrategyImplementation": "0x24949dE018d662CD690f87012500a47E142EC9dB",
+    "Strategy": "0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b",
+    "ChainAgentImplementation": "0xB263C5395Cba844843A3abCc99b7Ef0986f0f5Ea",
+    "ChainAgent": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+    "CctpV2Adapter": "0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4"
+  },
+  "codehashes": {
+    "Timelock": "0xda940a86f89c948b586d044558be6d86b20b8f680866342938727bb0e837e636",
+    "VaultFactory": "0xff7e0c1bbe3393b035288286b0a6a3e31d681f7225d8feb2e1c5998c25b9a8d6",
+    "ProviderManager": "0xb395040c92fe6e68b8ca744c0db1a1565af556988d333a911d02b575e65a7361",
+    "CompoundV3Provider": "0xfb5958a3dee7739d7b321373b443e7fb6b8e199f20f73efb496901495516497e",
+    "FluidProvider": "0x412b75b81d066f8c31e151157d6d9c69316022793cddcf566871a3b1acbf1afc",
+    "GauntletPrimeV2MorphoProvider": "0xcb29604d918f2a1a54c7270f97fc524a660b3e6279d2eee71bbf69d388fdf8b9",
+    "StrategyImplementation": "0x6a9f9388ac5290c7a04b2415178eed2c197d1f11079913870b167765a229026b",
+    "ChainAgentImplementation": "0xe55493176a611f9137ce67c128b581a60c6f868b0d9ef55c116ecad1e5d7b50f",
+    "CctpV2Adapter": "0xfee400a2fbfbe14fd42a2e8484556b0febcc5e6ecf03b5c733ba5382c942fdd5",
+    "Strategy#proxy": "0x9bd3085012574602985172195eec5b900563885a794104ec8036344e5f14e9df",
+    "ChainAgent#proxy": "0xea0234d0d4fbabfbda43453ab3395dfa3e66d1d24df0e18ba87ef948bba0d18f"
+  },
+  "txs": {
+    "Timelock": "0xb11ae2461fdd4559b45cb48c9d6cbe0d886c93936dff50fc578d6ac6c910d661",
+    "VaultFactory": "0x70d18694a2563e521bce5e83451ac9f9793fbe6f64caf96b7a7f2da0d1e93b0e",
+    "ProviderManager": "0x3183b76d1b6a0c1b92374f63127469af63838602b299d0c3a5bbd849f58a045b",
+    "CompoundV3Provider": "0xfbce9b7d6000b5fd76ce3ce332af6b2e3c1b85621bfb9d43e9f522d03f257159",
+    "FluidProvider": "0x277f3501279b997f2b5a17931ceee6e55045293b217c53e2a366a8316a6a55bd",
+    "GauntletPrimeV2MorphoProvider": "0x6fb5ea16abd26e8736d8a7ae7a0556df43062b1cce2c3dc77f7cfc39fa7bd3c3",
+    "StrategyImplementation": "0x2f7b63106ae96828161167795d7068789b448ad69e68ba513730929f495f764f",
+    "Strategy": "0x47d1ddb10f2056c9897b19912de561d6780e9dc7c021e8daeb646d582dc57666",
+    "ChainAgentImplementation": "0xba9821207b1b759b834519616e3f2848466f8405eac06778fae5280559bb5aca",
+    "ChainAgent": "0x5f7b99169503659abbb4eaaac55c625e5245b40dc63364c20bd3612b8ef0895c",
+    "CctpV2Adapter": "0x745b7b02bd5aa8503bc3351e66ded8f618b82e373a26be1e217bd5a97b685ba2"
+  }
+}
