@@ -10,7 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { ethers, network } from 'hardhat';
 import type { ContractTransactionResponse, Signer } from 'ethers';
-import { NETWORKS, NetworkEntry, entryByChainId } from './registry';
+import { NETWORKS, NetworkEntry, entryByChainId, fullNetworks } from './registry';
 
 export const ADMIN_ROLE = ethers.ZeroHash;
 export const EXECUTOR_ROLE = ethers.id('EXECUTOR_ROLE');
@@ -71,6 +71,37 @@ export async function currentEntry(): Promise<[string, NetworkEntry]> {
 
 export function peers(selfKey: string): [string, NetworkEntry][] {
   return Object.entries(NETWORKS).filter(([k]) => k !== selfKey);
+}
+
+/** Scope phases 2 and 4 of a new spoke to deployed peers while requiring every outgoing route. */
+export function deploymentNetworks(key: string): Record<string, NetworkEntry> {
+  const mode = process.env.CROSSCHAIN_SPOKE_DEPLOYED_PEERS;
+  if (!mode || mode === '0') return NETWORKS;
+  if (mode !== '1') throw new Error('CROSSCHAIN_SPOKE_DEPLOYED_PEERS must be 0 or 1');
+  const registry = fullNetworks();
+  const local = registry[key];
+  if (local?.role !== 'spoke') throw new Error(`deployed-peer verification/configuration applies only to a spoke, got ${key}`);
+
+  const selected: Record<string, NetworkEntry> = { [key]: local };
+  for (const [peerKey, peer] of Object.entries(registry)) {
+    if (peerKey === key) continue;
+    const manifest = readManifest(peerKey);
+    if (!manifest) {
+      if (local.routes[peer.chainId.toString()]) throw new Error(`missing ${peerKey} manifest for declared route ${key}->${peerKey}`);
+      console.log(`  - ${peerKey}: receive-only peer without a deployment manifest; skipping`);
+      continue;
+    }
+    if (manifest.network !== peerKey || manifest.chainId !== peer.chainId.toString() || manifest.role !== peer.role ||
+        !Number.isInteger(manifest.phase) || manifest.phase < 1) {
+      throw new Error(`invalid or incomplete ${peerKey} deployment manifest for ${key}`);
+    }
+    for (const name of ['ChainAgent', 'CctpV2Adapter']) {
+      const address = manifest.contracts?.[name];
+      if (!ethers.isAddress(address) || address === ethers.ZeroAddress) throw new Error(`${peerKey} manifest has no valid ${name}`);
+    }
+    selected[peerKey] = peer;
+  }
+  return selected;
 }
 
 /**

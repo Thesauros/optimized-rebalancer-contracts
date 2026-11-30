@@ -48,7 +48,20 @@
 | USDCRebalancerImplementation | `0x44eC9D49196749Cf647339350d381302af4a3d60` |
 | vault(USDCRebalancerProxy) | `0x40F1fBf6a92155a6D321c09936234BFEb9Ec4760` |
 
-## Ethereum
+## Ethereum cross-chain spoke
+
+The stand uses Ethereum mainnet (chain ID 1) as a spoke. Deposits and redemptions go through the Base EpochVault. CCTP connects the Ethereum and Base agents in both directions.
+
+| Contract | Ethereum mainnet address |
+|---|---|
+| ChainAgent proxy | [`0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4`](https://etherscan.io/address/0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4) |
+| CCTP V2 adapter | [`0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4`](https://etherscan.io/address/0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4) |
+| Strategy proxy | [`0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b`](https://etherscan.io/address/0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b) |
+| Timelock | [`0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc`](https://etherscan.io/address/0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc) |
+
+The [deployment manifest](mainnet/crosschain.json) lists the contracts, runtime hashes and creation transactions. The [activation record](../changes/ts-419-ethereum-crosschain-spoke/mainnet-activation.json) includes the Base and Arbitrum governance transactions and the first independently verified three-chain NAV observed during this release.
+
+## Ethereum standalone vault
 
 Deployed 2026-09-21 from `dev` @ `b0066f1` (v0.9.3 plus the 25% performance fee
 cap). The proxy was created and initialized in a single transaction by

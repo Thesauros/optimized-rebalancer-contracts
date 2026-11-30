@@ -15,12 +15,13 @@ That two-chain run covered:
 * independent re-derivation of a Tick;
 * the monitor, with no critical check.
 
-With Ethereum in the set the rehearsal has **not** passed end to end. Both
-deployment stages and steps 1-7 of the cycle have run; the redemption, return-path
-and indexer/API steps (8, 8b and 9) are unproven, and a claimed full pass has no
-committed artifact. `changes/ts-419-ethereum-crosschain-spoke/verification.md` is
-the single record of what was and was not observed, and of the divergence between
-the rehearsal's environment and production.
+The November 29, 2026 three-chain fork rehearsal covered user redemption,
+CCTP delivery of 20 USDC to the Ethereum agent and return of 5 USDC from each
+spoke to Base. The independently reconstructed tick matched after the round
+trip, and the indexer API reported allocations across all three chains, eight
+ticks and a delivered transfer. These transfers used local forks and a local
+attester. The activation record includes the rehearsal evidence.
+[Ethereum activation record](../changes/ts-419-ethereum-crosschain-spoke/mainnet-activation.json)
 
 ---
 
@@ -31,19 +32,26 @@ the rehearsal's environment and production.
 | `Timelock` | ✓ | ✓ | ✓ | no | Safe |
 | `Rebalancer` strategy (proxy, via `VaultFactory`) | ✓ | ✓ | ✓ | yes | ProxyAdmin → Safe; ADMIN Safe; timelock Timelock |
 | `ProviderManager` + `CompoundV3Provider` (fresh, not the EOA-owned live one) | ✓ | ✓ | ✓ | no | Safe (Ownable2Step, Safe accepts) |
-| Aave/Morpho providers | reused | reused | reused (Morpho only) | no | stateless, immutable config |
+| Aave V3 and MetaMorpho V1 providers | reused | reused | reused | no | stateless, immutable config |
+| Fluid and Gauntlet Prime Morpho V2 providers | deployed | pending strategy activation | deployed with strategy | no | immutable protocol configuration |
 | `ChainAgent` (proxy) | ✓ | ✓ | ✓ | yes | ProxyAdmin → Safe; ADMIN Safe; timelock Timelock |
 | `CctpV2Adapter` | ✓ | ✓ | ✓ | no | governance Timelock |
 | `TickAccountant` (proxy) | ✓ | — | — | yes | ProxyAdmin → Safe; ADMIN Safe; timelock Timelock |
 | `EpochVaultLogic` library + `EpochVault` (proxy) | ✓ | — | — | yes | ProxyAdmin → Safe; ADMIN Safe; timelock Timelock |
 
-Ethereum strategy providers: Steakhouse USDC (entry, uncapped), Compound V3
-cUSDCv3 (cap 50%), Gauntlet USDC Prime (40%), Smokehouse USDC (30%), Fluid fUSDC
-(30%). The three Morpho providers are the ones the Ethereum vault already uses;
-their vaults are MetaMorpho V1.0, the same version as GauntletCore on Base, and
-the provider code is byte-identical to Base and Arbitrum. Compound and Fluid get
-fresh providers in phase 1: `CompoundV3Provider` and `FluidProvider` (TS-420, a
-new contract) over the immutable fToken `0x9Fb7…1B33`. No Aave on Ethereum.
+The Ethereum strategy registers the following USDC providers in order. A zero
+cap in the registry allows an uncapped allocation. The Base vault continues
+to accept investor deposits.
+
+| Registry label | Ethereum venue | Strategy cap | Provider deployment |
+|---|---|---|---|
+| `SteakhouseMorpho` | Steakhouse USDC, MetaMorpho V1 (entry) | Uncapped | Reused |
+| `CompoundV3` | Compound V3 cUSDCv3 | 50% | Fresh provider and manager |
+| `GauntletPrimeMorpho` | Gauntlet USDC Prime, MetaMorpho V1 | 40% | Reused |
+| `SmokehouseMorpho` | Smokehouse USDC, MetaMorpho V1 | 30% | Reused |
+| `AaveV3` | Aave V3 USDC | Uncapped | Reused |
+| `Fluid` | Fluid fUSDC | 30% | Fresh `FluidProvider` |
+| `GauntletPrimeV2Morpho` | Gauntlet USDC Prime, Morpho Vault V2 | 20% | Fresh `MorphoV2Provider` |
 
 Fluid limits withdrawals at its Liquidity layer: at most about half of the
 fToken's supply at once, re-expanding over 6 hours, and never more than the USDC
@@ -114,7 +122,7 @@ Use four distinct keys, none of them the deployer:
 |---|---|---|
 | Base | ≈ 0.01 ETH | 2 USDC (vault seed + strategy seed) |
 | Arbitrum | ≈ 0.01 ETH | 1 USDC (strategy seed) |
-| Ethereum | ≈ 0.1 ETH (phases 1-3: 31 transactions, 16.7 M gas; see §6a) | 1 USDC (strategy seed) |
+| Ethereum | 19.66 M gas across 30 transactions on the current stand. At 1 gwei, allow 0.01966 ETH for phases 1–3 (see §6a). | 1 USDC (strategy seed) |
 
 Hot wallets (NAV updater, keeper/relayer, executor) need gas on **every** chain,
 and the amounts are not comparable: on Ethereum budget at least 0.1 ETH per hot
@@ -350,27 +358,55 @@ only). Use the profile of the running deployment (`CROSSCHAIN_PROFILE=stand`
 today) and the same identities; the governance address must exist on Ethereum
 (the stand EOA does; the production Safe `0x3CDD…bfF1` is deployed there too).
 
+The seven-provider stand deployment on November 29, 2026 used 19,659,949 gas
+and paid 0.001331370006534431 ETH in Ethereum transaction fees, matching the
+gas usage measured on the fork.
+Deployment used 18,609,497 gas in 13 transactions, configuration used 952,541
+in 14 and handover used 97,911 in three. Phase 4 reads state without spending
+gas. The earlier generic estimate of 16.7 M gas across 31 transactions used a
+different configuration. Budget L1 fees at the expected effective gas price
+and fund the strategy seed with 1 USDC. Reciprocal governance also needs gas
+for five queue and five execute calls on Base and two of each on Arbitrum.
+
 ```bash
 # 1. the new chain (deployer: gas + 1 USDC strategy seed on Ethereum)
 npx hardhat run deploy/crosschain/01-deploy.ts --network mainnet
-npx hardhat run deploy/crosschain/02-configure.ts --network mainnet
+CROSSCHAIN_SPOKE_DEPLOYED_PEERS=1 npx hardhat run deploy/crosschain/02-configure.ts --network mainnet
 npx hardhat run deploy/crosschain/03-handover.ts --network mainnet
 #    production profile only: the Safe calls acceptOwnership() on the new ProviderManager
+CROSSCHAIN_SPOKE_DEPLOYED_PEERS=1 npx hardhat run deploy/crosschain/04-verify.ts --network mainnet
 git add deployments/mainnet/crosschain.json && git commit   # the services read it
 
-# 2. the existing chains: Timelock batches (route, peer, remote; on Base the chain set + agent)
-npx hardhat run deploy/crosschain/05-governance-plan.ts --network base
-npx hardhat run deploy/crosschain/05-governance-plan.ts --network arbitrum
-#    the Safe sends safeQueueBatch from each plan now, safeExecuteBatch after the delay
+# 2. Prepare the Ethereum-specific changes for the existing chains.
+# Set RPC_BASE, RPC_ARBITRUM, RPC_MAINNET and CROSSCHAIN_SAFE to the reviewed
+# read endpoints and current Timelock owner. Use the same profile as the manifests.
+# ETHEREUM_ROUTE_ETA is a fixed UNIX timestamp covering the longer on-chain
+# delay plus enough time for every queue transaction to be included.
+node -r ts-node/register/transpile-only scripts/prepare-ethereum-connectivity.ts base --eta "$ETHEREUM_ROUTE_ETA" base-ethereum-plan.json
+node -r ts-node/register/transpile-only scripts/prepare-ethereum-connectivity.ts arbitrum --eta "$ETHEREUM_ROUTE_ETA" arbitrum-ethereum-plan.json
+
+# Recheck each original plan before queuing and before executing. Give each
+# report a fresh file name. Submit only outstanding operations in array order.
+node -r ts-node/register/transpile-only scripts/prepare-ethereum-connectivity.ts base --check base-ethereum-plan.json base-ethereum-check.json
+node -r ts-node/register/transpile-only scripts/prepare-ethereum-connectivity.ts arbitrum --check arbitrum-ethereum-plan.json arbitrum-ethereum-check.json
 ```
 
-Phase 5 refuses to plan a `setChains` that drops a chain the accountant already
-tracks, and names the chain it would drop. The realistic cause is not a deliberate
-removal but `REHEARSAL_NETWORKS` left exported in the operator's shell, which
-narrows the registry the plan is built from. `TickAccountant._setChains` has no
-such guard on-chain, so this refusal is the only thing between a stray environment
-variable and an executed batch that stops the accountant tracking a funded chain.
-If a removal really is intended, `CROSSCHAIN_ALLOW_DROP_CHAINS=1` overrides it.
+The planner verifies the deployed Ethereum endpoints and their reciprocal
+configuration. Base receives an Ethereum remote, peer and outbound route.
+Arbitrum receives an Ethereum remote and peer. On Base the planner appends
+Ethereum to the accountant's live chain set before authorizing the Ethereum
+agent. The only targets are the local CCTP adapter, ChainAgent and, on Base,
+TickAccountant.
+
+Keep the original plans. Each operation contains its ID and encoded
+`queue`, `execute` and `cancel` calls for the plan's Timelock with value zero.
+The recheck reports which operations are queueable, waiting, executable or
+expired at the observed block. If a queue window closes, reconcile the original
+IDs before scheduling outstanding calls. A changed chain set or conflicting
+route requires reviewing the outstanding batch again. Cancel any still-queued
+superseded operations, especially an obsolete `setChains`, using their original
+tuple. After the delay, execute missing actions in their original order and
+recheck until both plans show no outstanding work or superseded queued IDs.
 
 **Order of the service rollout.** Roll the services out from this release
 **after the batches are queued and before they are executed**:
@@ -455,25 +491,12 @@ relayer wallets accordingly:
 | `rebalance` between providers | ≈ 3.9 M |
 | Heaviest provider view, Smokehouse (21 markets) | ≈ 1.2 M, under the 3 M `PROVIDER_VIEW_CALL_GAS` stipend |
 | Fluid: fUSDC deposit / balance view / rate view | ≈ 99 k / 15 k / 7 k |
-| Deployer, phases 1-3 (31 transactions) | ≈ 16.7 M: 0.017 ETH at 1 gwei, 0.08 ETH at 5 gwei |
+| Deployer, phases 1–3 (Nov 4 configuration, 31 transactions) | ≈ 16.7 M gas. The Nov 29 seven-provider stand used 19.66 M gas in 30 transactions. |
 
-**Left out on purpose.**
-
-* **Chain exposure cap.** `maxChainExposure` stays **disabled**, and TS-419 does
-  not change that even though it adds the third chain. The comment in `registry.ts`
-  used to say the cap would be set "once a target allocation exists or a third chain
-  is added"; the third chain is here and there is still no target allocation, so the
-  decision is explicitly to leave it at `0`, and the comment now says that instead of
-  promising an action that was declined. Accepted consequence: nothing on-chain
-  limits how much of the vault can sit on one chain, and the Ethereum per-provider
-  caps already sum to 120% of strategy assets (Compound 50% + Gauntlet Prime 40% +
-  Smokehouse 30%, entry uncapped), 150% once TS-420 adds Fluid. Enabling it needs a
-  written target allocation first, then `setMaxChainExposure` through the Timelock;
-  `05-governance-plan.ts` picks the value up from the registry and queues the call
-  when the two differ.
-* **Aave and Morpho Vault V2.** Not part of TS-419. Neither the Ethereum Aave
-  provider nor the Gauntlet Prime V2 vault (`MorphoV2Provider`) is in the
-  strategy.
+**Chain exposure.** The Base accountant keeps `maxChainExposure` at zero, so
+the stand has no aggregate per-chain allocation ceiling. Each Ethereum provider
+has the strategy cap shown in §1. Changing the aggregate limit requires a
+target allocation and a separate `setMaxChainExposure` call through governance.
 
 **Fluid ships with the Ethereum strategy (TS-420).** Phase 1 initializes the
 strategy with its full provider list, Fluid included. On a strategy already
