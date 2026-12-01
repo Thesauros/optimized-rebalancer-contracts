@@ -6,8 +6,8 @@
  *   npx hardhat run deploy/crosschain/04-verify.ts --network arbitrum
  */
 import { ethers } from 'hardhat';
-import { NETWORKS, identities } from './registry';
-import { banner, currentEntry, readManifest, requireManifest } from './lib';
+import { identities } from './registry';
+import { banner, currentEntry, deploymentNetworks, readManifest, requireManifest } from './lib';
 import { checkDeployment } from '../../ops/src/checks/deployment';
 
 async function main() {
@@ -15,12 +15,13 @@ async function main() {
   const ids = identities();
   banner('Phase 4 verify');
   const m = requireManifest(key, 1);
+  const networks = deploymentNetworks(key);
   const manifests: Record<string, any> = {};
-  for (const k of Object.keys(NETWORKS)) {
+  for (const k of Object.keys(networks)) {
     const pm = readManifest(k);
     if (pm) manifests[k] = pm;
   }
-  const results = await checkDeployment(ethers.provider as any, key, m, manifests, ids);
+  const results = await checkDeployment(ethers.provider as any, key, m, manifests, ids, networks);
   let failed = 0;
   for (const r of results) {
     if (!r.ok) failed++;

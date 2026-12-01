@@ -1,0 +1,206 @@
+{
+  "profile": "stand",
+  "chainId": 1,
+  "manifest": "deployments/mainnet/crosschain.json",
+  "governanceVerifiedAt": "2026-11-30T19:56:25.616Z",
+  "runtimeVerifiedAt": "2026-11-30T19:56:22.664183+00:00",
+  "forkRehearsal": {
+    "localForkOnly": true,
+    "recordedAt": "2026-11-29T17:46:18.601303+00:00",
+    "networks": [
+      8453,
+      42161,
+      1
+    ],
+    "logSha256": "af9cfc85392eed8fa5f3e972ceee92d69402675081f101430a8a42b292d17b7d",
+    "checks": [
+      "74/74 checks passed on base",
+      "47/47 checks passed on arbitrum",
+      "78/78 checks passed on base",
+      "49/49 checks passed on arbitrum",
+      "49/49 checks passed on mainnet",
+      "mainnet agent received exactly 20 USDC via CCTP",
+      "hub agent received exactly 5 USDC back from each spoke",
+      "tick 7 after the round trip re-derived identically",
+      "monitor reports no critical check (64 checks)",
+      "API allocation shows capital on every chain",
+      "API tick history (8 ticks)",
+      "API shows the delivered CCTP transfer"
+    ]
+  },
+  "deployment": {
+    "transactions": [
+      "0xb11ae2461fdd4559b45cb48c9d6cbe0d886c93936dff50fc578d6ac6c910d661",
+      "0x70d18694a2563e521bce5e83451ac9f9793fbe6f64caf96b7a7f2da0d1e93b0e",
+      "0x3183b76d1b6a0c1b92374f63127469af63838602b299d0c3a5bbd849f58a045b",
+      "0x54c52158e776ee8aabb474ab290c08dbfaa9638f37cbe066d177e79a004c28e8",
+      "0xfbce9b7d6000b5fd76ce3ce332af6b2e3c1b85621bfb9d43e9f522d03f257159",
+      "0x277f3501279b997f2b5a17931ceee6e55045293b217c53e2a366a8316a6a55bd",
+      "0x6fb5ea16abd26e8736d8a7ae7a0556df43062b1cce2c3dc77f7cfc39fa7bd3c3",
+      "0x2f7b63106ae96828161167795d7068789b448ad69e68ba513730929f495f764f",
+      "0x734cd8401c5b6ccf85a1fbf3a205ec84adeb86000fc395f4414009840006c26e",
+      "0x47d1ddb10f2056c9897b19912de561d6780e9dc7c021e8daeb646d582dc57666",
+      "0xba9821207b1b759b834519616e3f2848466f8405eac06778fae5280559bb5aca",
+      "0x5f7b99169503659abbb4eaaac55c625e5245b40dc63364c20bd3612b8ef0895c",
+      "0x745b7b02bd5aa8503bc3351e66ded8f618b82e373a26be1e217bd5a97b685ba2",
+      "0x600ab75cc29fb4ac33de5170f8ac9276ea05df69fc1280e7123d691f3d1d5263",
+      "0xb76df924ae488e1c35eb2e49654dbacd684f5a04ef9f9f405e156c0c3356780a",
+      "0x87d938b75af85368d2707df0db56bb3bfb8822bf73d6cfa334f6d902afae3a5b",
+      "0x0ceff8f0ae06e576baab58c90ba187de886596e7b0acad4ca7980dd31d991f15",
+      "0x3ff8dd234067fe02872d67ccf60228081c5806b39f13cb832761b5275b3e3f15",
+      "0xcb8329f9340f3e9c3c56919d9c354f6c2a4f86f6a66a1122e8feaf1bdac237a7",
+      "0x4ef3d401fdb47144491fd176b2244ae64cef82d3c2d56bd46e34e4e21288b3a6",
+      "0xd9fd3a4057e3345d3ecd2da1de2cb5204f15cfbf19605bcd5e73d94647df996c",
+      "0x0c01711aba6ea33b41579842bd783f48e74cdf39e38dc02b6a60f108b11fa0d1",
+      "0xd8648068f150674d96bb9d5d79a1ca678b74cc7a527235764694eca8bf9a0948",
+      "0x777c2f1c029679b65b8151d22e50bf9611fdb328b58f79ff2da7120c1406e179",
+      "0x76948d552c8933fbb8ca915157c85a8676798cdefa16caa8d7465f09c8f98efd",
+      "0x5d07dbfdabbaff9641a2dbd1261f2dfe1b785868352aa2e241dd11832527ea40",
+      "0x5afef457d4828207428f323e68044ca30565f4ea9bdafa54f103a118eed522d6",
+      "0x4102372f1828683fdb693afd05263513193d8d9c25b42143e7b7a866108271c8",
+      "0x43ee25ef424f8248ea83dca98d484b860acb035dd251fa59dbaf832a5c7caf17",
+      "0x117051051803f3548b3a73965c3d4f078817efbbc7cffa021b9a8220a9e9669c"
+    ],
+    "totalGasUsed": "19659949",
+    "totalFeeWei": "1331370006534431",
+    "seedUSDC": "1.000000"
+  },
+  "governance": {
+    "base": {
+      "timelock": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "eta": 1796065279,
+      "operations": [
+        {
+          "id": "0x8a4d2b8eea4093dc1e417e9dd632281a1055d6c44eac7d9206a673e561de4374",
+          "method": "setRemote(uint64,uint32,address)",
+          "target": "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+          "queueTx": "0x2aba8785fcc0968b05eda8e913317d06868c2746a70a88e86021d77f4233cfee",
+          "executeTx": "0xf53b10f9d6e762d0c6a9a5312cf7c607076fdded858ba45f5b734e36c87a93f2"
+        },
+        {
+          "id": "0xa79d82ef59687f10fc6077d9570eb0b16cfc75ca4e1c1c86a87e584a0b6a4274",
+          "method": "setPeer(uint64,address,bool)",
+          "target": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "queueTx": "0xb3fff7dab4b77033a9a47d7f1f1428d057029c42222b9168c7263b7ead7d5882",
+          "executeTx": "0x4ce083249116c51bea45a3be915706065a34d04fa82a4532b3fdfba22c7873e7"
+        },
+        {
+          "id": "0xc1f6d70f232bde2ef57af890c151b095507009130286c8a06ceff15673154441",
+          "method": "addRoute(bytes32,address,uint64,address,uint16,uint128,uint128,uint128)",
+          "target": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "queueTx": "0x32264431a12c33ac2adb941bc8ca919b562834522972454f22d4f44fcc85fc88",
+          "executeTx": "0xa0b8361bbf8464733d94728dd1bdf79c3cd93dbf13a47287ade2e01263d47024"
+        },
+        {
+          "id": "0x74de91ef6917ca408d4e1316ea9dd7d02ad0afda34c5ab01b572cf014b7f16af",
+          "method": "setChains(uint64[])",
+          "target": "0xB45819B6844708915c5d7936A847186A6a078b27",
+          "queueTx": "0xb064dcee38f4ca1a53e8b2f7f2ba03dd04666db43d81d45fec24e4898966f8cf",
+          "executeTx": "0x79b589c3c57d07e6223a45171a58ec0240046773dbd272bbed1e1683143fcc89"
+        },
+        {
+          "id": "0x919e064fa1380646918638f1f21941e0c13412bee0ab3967c946f7a5d47b3ea5",
+          "method": "setAgent(uint64,address,bool)",
+          "target": "0xB45819B6844708915c5d7936A847186A6a078b27",
+          "queueTx": "0xb4514fdfdee3e42f5c5cd0ec28a0c355e21677b752cfa7c1b0be42b6f77f089a",
+          "executeTx": "0x7d9018bab2b3b53f44e31aca6c7d204a8450b303c5c430a8e486c28ab78d5764"
+        }
+      ]
+    },
+    "arbitrum": {
+      "timelock": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "eta": 1796065279,
+      "operations": [
+        {
+          "id": "0x015212c536f39af182d45c20dd6fff14e697df33c9049f8a982d735162ded710",
+          "method": "setRemote(uint64,uint32,address)",
+          "target": "0x12a6126507012368c8a4523437f7c3422CBFea0f",
+          "queueTx": "0xce94b799470bbb6aa36b55a92e522156c8934b87499d06436c091ca5368704de",
+          "executeTx": "0xb06f286987038d7669a7cf0ec34a308b5db96c13f320437dba398cb23762fabc"
+        },
+        {
+          "id": "0x767ed967cfbd0e37c4d8624e6052472622db82e429d306dbfa2932d94a94f973",
+          "method": "setPeer(uint64,address,bool)",
+          "target": "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+          "queueTx": "0x53869d357832f71500b3737badcd31cf829d093c45286f1cc280d0a32f1a6886",
+          "executeTx": "0x0a33031326b2a3a227bc88be22bcb952d8d706704be3a0deb74148c0361770cc"
+        }
+      ]
+    }
+  },
+  "baseAccounting": {
+    "contract": "0xB45819B6844708915c5d7936A847186A6a078b27",
+    "chains": [
+      "1",
+      "8453",
+      "42161"
+    ],
+    "registeredEthereumAgent": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+    "vault": "0x33c4F5Efc49DCEa72bfA8Fe62e5Cb7B3226d7cB6",
+    "maxEpochDepositsUSDC": "100000.000000"
+  },
+  "ethereumProviders": [
+    {
+      "label": "SteakhouseMorpho",
+      "address": "0x4C7e55689aCcC42562E113e04c3BDe1B2eb76622",
+      "capBps": 0
+    },
+    {
+      "label": "CompoundV3",
+      "address": "0xE3c28C1Cd740c8CD530677337de0b7C082824711",
+      "capBps": 5000
+    },
+    {
+      "label": "GauntletPrimeMorpho",
+      "address": "0xBC64abbCa87289746f2B01C8ab02A78c9fC92B89",
+      "capBps": 4000
+    },
+    {
+      "label": "SmokehouseMorpho",
+      "address": "0x2fe36048F394A0732E8F28C43DbF351F0253C6E5",
+      "capBps": 3000
+    },
+    {
+      "label": "AaveV3",
+      "address": "0x107DA8Bd8a6DBaB9823E316e10abCDaC4d4D6941",
+      "capBps": 0
+    },
+    {
+      "label": "Fluid",
+      "address": "0x386b6872358981f199BF23f12c369dB26a5F2869",
+      "capBps": 3000
+    },
+    {
+      "label": "GauntletPrimeV2Morpho",
+      "address": "0xf5d2233f63eB5f0e599C1C927880DaDd1c20837e",
+      "capBps": 2000
+    }
+  ],
+  "deploymentChecksPassed": {
+    "mainnet": 49,
+    "base": 78,
+    "arbitrum": 41
+  },
+  "acceptedNav": {
+    "tick": "1029",
+    "transaction": "0xfd65a67ecb6566392ba3155df4951b52e5a434160c264d6e52f766312b36b150",
+    "baseBlock": 64390331,
+    "references": [
+      {
+        "chainId": 1,
+        "block": 26530301,
+        "hash": "0x2f922d3dbef562f2bbb00faa95e934cbe705dff5dedc0d09c352cbf811650f54"
+      },
+      {
+        "chainId": 8453,
+        "block": 64390272,
+        "hash": "0xa523628609362564827bcd72350da1db8d0dc07b919484639cff507c59d290c2"
+      },
+      {
+        "chainId": 42161,
+        "block": 528939153,
+        "hash": "0x6b58947a707e29c4eb433722b450d259d133b017ca906f1d4fa713073c5601de"
+      }
+    ]
+  }
+}

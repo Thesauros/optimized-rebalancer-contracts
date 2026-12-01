@@ -20,7 +20,7 @@ import {
   currentEntry,
   deployer,
   ensureRole,
-  peers,
+  deploymentNetworks,
   requireManifest,
   send,
   writeManifest,
@@ -38,6 +38,10 @@ async function main() {
     throw new Error(`${key} is handed over (phase 3). Configuration changes must be queued through the Timelock.`);
   }
   const c = m.contracts;
+  // Validate the complete selected peer set before sending the first setup transaction.
+  const peerDeployments = Object.entries(deploymentNetworks(key))
+    .filter(([peerKey]) => peerKey !== key)
+    .map(([peerKey, peer]) => ({ peerKey, peer, pm: requireManifest(peerKey, 1) }));
 
   const agent = await ethers.getContractAt('ChainAgent', c.ChainAgent, signer);
   const adapter = await ethers.getContractAt('CctpV2Adapter', c.CctpV2Adapter, signer);
@@ -47,8 +51,7 @@ async function main() {
   if (!(await agent.isAdapter(c.CctpV2Adapter))) {
     await send('ChainAgent.setAdapter', agent.setAdapter(c.CctpV2Adapter, true));
   }
-  for (const [peerKey, peer] of peers(key)) {
-    const pm = requireManifest(peerKey, 1);
+  for (const { peerKey, peer, pm } of peerDeployments) {
     const remote = await adapter.remotes(peer.chainId);
     if (!remote.set || remote.adapter.toLowerCase() !== pm.contracts.CctpV2Adapter.toLowerCase() || Number(remote.domain) !== peer.cctp.domain) {
       await send(`CctpV2Adapter.setRemote(${peerKey})`, adapter.setRemote(peer.chainId, peer.cctp.domain, pm.contracts.CctpV2Adapter));

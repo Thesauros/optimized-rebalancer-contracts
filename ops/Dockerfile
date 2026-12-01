@@ -21,12 +21,8 @@ COPY ops/src ops/src
 # asserts this directory is absent, alongside .env, .git and the key files.
 COPY deploy/crosschain/registry.ts deploy/crosschain/registry.ts
 COPY deploy/crosschain/native-registry.ts deploy/crosschain/native-registry.ts
-# Manifests are copied as a directory, not one line per chain. The Ethereum spoke is
-# in the registry but not deployed, so deployments/mainnet/crosschain.json exists on
-# no branch, and a named COPY of an absent file fails the build of every release from
-# this tree, unrelated hotfixes included. .dockerignore still decides which manifests
-# enter the context. This does not weaken the runtime check: config.ts throws
-# "missing manifest" for any registry chain without one (ops/src/config.ts).
+# The build context includes each deployed network's crosschain.json. Runtime
+# selection validates the manifest for every explicitly configured network.
 COPY deployments/ deployments/
 
 ENV NODE_ENV=production \
