@@ -239,9 +239,18 @@ pub mod thesauros_chain_agent {
                 require_keys_eq!(accounts[12].key(), kamino::PROGRAM, AgentError::Accounts);
                 // Refresh before a deposit/redeem as well as before valuation.
                 // The lending instruction marks the reserve stale afterwards.
+                // AUDIT-SOL-1: the observation tail carries blocks for live
+                // strategies only (`observation_plan`), so the strategy's block is
+                // found by its live position, not by its index. Indexing by `index`
+                // stranded every strategy above a retired one.
+                let at = observation_plan(&a.strategies)
+                    .get(index as usize)
+                    .copied()
+                    .flatten()
+                    .ok_or(AgentError::Protocol)?;
                 let o = ctx
                     .remaining_accounts
-                    .get(13 + index as usize * 7..13 + index as usize * 7 + 7)
+                    .get(13 + at * 7..13 + at * 7 + 7)
                     .ok_or(AgentError::Accounts)?;
                 let mut refresh = vec![o[0].clone(), o[1].clone()];
                 refresh.extend_from_slice(&o[3..]);
@@ -484,11 +493,21 @@ pub mod thesauros_chain_agent {
                     let accounts = &tail[at * 7..at * 7 + 7];
                     let units =
                         read_token(&accounts[2], &s.collateral, &s.collateral_mint, &agent_key)?;
+                    // AUDIT-SOL-2: a mis-bound block (read-only reserve, wrong
+                    // market/oracle key, wrong owner) is a malformed submission,
+                    // never an unreadable reserve. Checked with a hard `?` so that a
+                    // permissionless Observe/Receive cannot stamp `observation_failed`
+                    // on a healthy reserve and stall NAV; only a genuine refresh or
+                    // valuation failure reaches the tolerated branch.
+                    check_observation_accounts(s, accounts, program)?;
                     let (value, observation_failed) = settle_observation(
                         fatal_observation(&action, i),
                         refresh_value(s, accounts, program, units, now.slot, seeds),
                     )?;
-                    if matches!(action, Action::Allocate { .. }) {
+                    // AUDIT-SOL-6: the cap binds the strategy being allocated to;
+                    // another strategy that grew past its own cap through interest
+                    // must not block allocation everywhere else.
+                    if matches!(action, Action::Allocate { index, .. } if index as usize == i) {
                         require!(value <= s.cap, AgentError::Limit);
                     }
                     positions.push(Observation {
@@ -641,6 +660,37 @@ fn refresh_value<'info>(
     )?;
     require_keys_eq!(*accounts[0].owner, kamino::PROGRAM, AgentError::Accounts);
     kamino::value(&accounts[0].try_borrow_data()?, s, units, slot)
+}
+
+/// AUDIT-SOL-2: the binding of one observation block, checked outside the
+/// tolerated path. Mirrors exactly what `refresh_value` and `call` would reject
+/// before the CPI: a writable reserve owned by Kamino, the strategy's own market
+/// and four oracle keys, and the pinned Kamino executable. Kept out of line so
+/// its key array does not grow `execute`'s SBF stack frame.
+#[inline(never)]
+fn check_observation_accounts(
+    s: &Strategy,
+    accounts: &[AccountInfo],
+    program: &AccountInfo,
+) -> Result<()> {
+    require!(accounts.len() == 7, AgentError::Accounts);
+    require!(accounts[0].is_writable, AgentError::Accounts);
+    require_keys_eq!(*accounts[0].owner, kamino::PROGRAM, AgentError::Accounts);
+    let expected = [
+        s.reserve,
+        s.market,
+        s.oracles[0],
+        s.oracles[1],
+        s.oracles[2],
+        s.oracles[3],
+    ];
+    let given = [0usize, 1, 3, 4, 5, 6];
+    for (k, i) in expected.iter().zip(given.iter()) {
+        require_keys_eq!(accounts[*i].key(), *k, AgentError::Accounts);
+    }
+    require_keys_eq!(program.key(), kamino::PROGRAM, AgentError::Accounts);
+    require!(program.executable, AgentError::Accounts);
+    Ok(())
 }
 
 /// Tail block per strategy, `None` when retired. Derived once so the required
@@ -1050,3 +1100,5 @@ pub enum AgentError {
 
 #[cfg(test)]
 mod security_tests;
+#[cfg(test)]
+mod audit_tests;

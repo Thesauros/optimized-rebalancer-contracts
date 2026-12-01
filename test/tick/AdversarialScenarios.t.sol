@@ -89,15 +89,18 @@ contract AdversarialScenariosTest is TickFixture {
     }
 
     /// @dev Overdue in-flight beyond the configured threshold halts deposit clearing
-    ///      and hub sends, while redemptions still clear.
-    function testOverdueTransferHaltsEntriesNotExits() public {
+    ///      and hub sends. AUDIT-HUB-1: it also defers exits, which would otherwise be
+    ///      paid at a price that still counts the overdue transfer at minReceive and
+    ///      shift any later write-down onto the holders who stay. Exits resume as soon
+    ///      as the transfer is delivered (permissionless) or written down (ADMIN).
+    function testOverdueTransferHaltsEntriesAndDefersExitsUntilResolved() public {
         ITickAccountant.Config memory c = _defaultConfig();
         c.maxOverdueInFlight = 0;
         accountant.setConfig(c);
 
         vm.prank(executor);
         hubAgent.deallocate(100_000 * ONE);
-        _bridgeHubToSpoke(100_000 * ONE, 100_000 * ONE);
+        (, uint256 idx) = _bridgeHubToSpoke(100_000 * ONE, 100_000 * ONE);
 
         _requestDeposit(bob, 10_000 * ONE);
         _requestRedeem(alice, 10_000 * ONE);
@@ -111,7 +114,21 @@ contract AdversarialScenariosTest is TickFixture {
 
         vm.expectRevert(IEpochVault.TickNotUsable.selector);
         vault.clearDeposits();
+        vm.expectRevert(IEpochVault.TickNotUsable.selector);
         vault.clearRedeems();
+        vm.prank(alice);
+        vm.expectRevert(IEpochVault.TickNotUsable.selector);
+        vault.instantRedeem(1_000 * ONE, alice, alice, 0);
+
+        // anyone delivers it: the price is honest again and both queues clear
+        _deliverToSpoke(idx);
+        _advance(60);
+        uint64 resolved = _tick();
+        assertEq(accountant.getTick(resolved).flags & accountant.FLAG_OVERDUE_IN_FLIGHT(), 0);
+        vault.clearDeposits();
+        vault.clearRedeems();
+        vm.prank(alice);
+        vault.instantRedeem(1_000 * ONE, alice, alice, 0);
     }
 
     /// @dev amountReceived < amountSent: the shortfall becomes a recognized loss

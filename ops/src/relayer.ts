@@ -13,7 +13,7 @@ import { AbiCoder, Contract } from 'ethers';
 import { CHAIN_AGENT } from './abi';
 import { Attested, attestLocally, fetchIris } from './cctp';
 import { Chain, envNumber, loadChains, signerFor } from './config';
-import { openTransferIndex } from './snapshot';
+import { openTransferIndex, receiptKey, routesOf } from './snapshot';
 import { log, loop, sendWithGasMargin, serveStatus, telegram } from './util';
 import { loadNativeSpokes } from './native';
 import { SOLANA } from '../../deploy/crosschain/native-registry';
@@ -29,6 +29,8 @@ async function main() {
   const mode = process.env.RELAYER_ATTESTATION ?? 'iris';
   const index = await openTransferIndex(chains);
   const delivered = new Map<string, string>();
+  const routes = routesOf(chains, natives);
+  const strays = new Set<string>();
   const pending = new Map<string, { since: number; lastError?: string }>();
   let lastError = '';
   let lastPass = 0;
@@ -66,8 +68,20 @@ async function main() {
   await loop(SERVICE, envNumber('RELAYER_POLL_SECONDS', 30) * 1000, async () => {
     try {
       await index.sync(chains);
+      // AUDIT-OPS-1: only a receipt that matches its send (destination chain, source
+      // chain and agent, amount >= minReceive) means "delivered". Any other receipt is
+      // forged or misrouted (AUDIT-C01) and is alerted on, never trusted.
+      const deliveries = index.deliveries(routes);
+      for (const r of index.unmatchedReceipts(routes)) {
+        const key = receiptKey(r.transferId, r.chainKey);
+        if (strays.has(key)) continue;
+        strays.add(key);
+        const msg = `🔴 BridgeIn ${r.transferId} on ${r.chainKey} (src ${r.srcChainId ?? '?'} ${r.srcAgent ?? '?'}, ${r.amount}) matches no BridgeOut: forged or misrouted receipt`;
+        log(SERVICE, 'stray receipt', { id: r.transferId, chain: r.chainKey, tx: r.txHash });
+        await telegram(msg);
+      }
       for (const [id, sent] of index.sent) {
-        if (index.received.has(id) || delivered.has(id)) {
+        if (deliveries.has(id) || delivered.has(id)) {
           pending.delete(id);
           continue;
         }
@@ -108,7 +122,20 @@ async function main() {
           CHAIN_AGENT,
           signerFor(dst, 'RELAYER_PRIVATE_KEY'),
         );
-        if (Number((await dstAgent.getReceived(id)).receivedAt) !== 0) {
+        const onChain = await dstAgent.getReceived(id);
+        if (Number(onChain.receivedAt) !== 0) {
+          // AUDIT-C01: the destination already booked this id. If it is not our send
+          // (wrong source or less than minReceive), the real burn can never be
+          // delivered any more: that is a squatted transfer, not a delivery.
+          const srcId = src?.chainId ?? nativeSrc?.chainId;
+          if (BigInt(onChain.srcChainId) !== srcId || BigInt(onChain.amount) < sent.minReceive) {
+            if (!alerted.has(`squat:${id}`)) {
+              alerted.add(`squat:${id}`);
+              await telegram(`🔴 CCTP transfer ${id} to ${dst.key} is SQUATTED: booked from chain ${onChain.srcChainId} for ${onChain.amount} < minReceive ${sent.minReceive}. The real burn is undeliverable; disable the adapter and escalate.`);
+            }
+            pending.set(id, { since: pending.get(id)?.since ?? Date.now(), lastError: 'squatted by a forged receipt' });
+            continue;
+          }
           delivered.set(id, 'by someone else');
           pending.delete(id);
           continue;

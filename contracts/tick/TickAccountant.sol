@@ -502,6 +502,17 @@ contract TickAccountant is Initializable, AccessManager, ITickAccountant {
         } else if (!hasRole(ADMIN_ROLE, _msgSender()) && _msgSender() != $._timelock) {
             revert Unauthorized();
         }
+        // AUDIT-HUB-2: the ADMIN-speed path is justified only by the bid being
+        // conservative. A Tick quarantined for a spread violation can have a flat bid and
+        // an inflated offer; deposit clearing would then mint at that offer, bypassing
+        // `maxSpread`. Such a Tick still settles exits at ADMIN speed, but it can clear
+        // deposits only if the Timelock ratified it.
+        if (
+            _msgSender() != $._timelock &&
+            tick.rateOffer > uint256(tick.rateBid).mulDiv(WAD + $._config.maxSpread, WAD)
+        ) {
+            tick.flags |= FLAG_DOWN_BEYOND_DEPOSIT_LIMIT;
+        }
         tick.status = TickStatus.Ratified;
         $._lastAcceptedTickId = tickId;
         $._quarantined = false;
@@ -690,7 +701,10 @@ contract TickAccountant is Initializable, AccessManager, ITickAccountant {
     ///         out of an over-concentrated chain but not further into it.
     function chainSendAllowed(uint64 dstChainId) external view returns (bool) {
         TickAccountantStorage storage $ = _getStorage();
-        return _bridgeSendsAllowed($) && !$._overExposed[dstChainId];
+        // AUDIT-HUB-8: a transfer to a chain the accountant does not track can never be
+        // represented in a snapshot (listing it reverts UnknownChain, omitting it books a
+        // false loss), so capital must not be sent there.
+        return _bridgeSendsAllowed($) && $._isChain[dstChainId] && !$._overExposed[dstChainId];
     }
 
     function _bridgeSendsAllowed(

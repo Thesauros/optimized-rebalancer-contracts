@@ -463,6 +463,24 @@ contract ChainAgent is Initializable, ReentrancyGuardUpgradeable, AccessManager 
         emit AdapterUpdated(adapter, allowed);
     }
 
+    /**
+     * @notice Emergency stop for an inbound adapter. Like `disableRoute`, stopping is
+     *         instant for the guardian or ADMIN; restarting is the Timelock's
+     *         `setAdapter(adapter, true)`.
+     * @dev AUDIT-C01: `receiveBridge` is permissionless and had no pause at all, so a
+     *      transport-level defect could only be contained after the Timelock delay. A
+     *      message burned towards a disabled adapter is not lost: CCTP keeps it
+     *      deliverable by that adapter once it is re-enabled (re-attested through
+     *      Circle's API if its attestation carries an expiration).
+     */
+    function disableAdapter(address adapter) external {
+        if (!hasRole(GUARDIAN_ROLE, _msgSender()) && !hasRole(ADMIN_ROLE, _msgSender())) {
+            revert Unauthorized();
+        }
+        _getStorage()._adapters[adapter] = false;
+        emit AdapterUpdated(adapter, false);
+    }
+
     /// @notice Replaces the strategy; only while no strategy shares are held.
     function setStrategy(address strategy_) external onlyTimelock {
         ChainAgentStorage storage $ = _getStorage();

@@ -3,7 +3,7 @@ pragma solidity 0.8.33;
 
 import {Test, Vm} from "forge-std/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {CctpV2Adapter, IMessageTransmitterV2} from "../../contracts/crosschain/bridges/CctpV2Adapter.sol";
+import {CctpV2Adapter, IMessageTransmitterV2, ITokenMessengerV2} from "../../contracts/crosschain/bridges/CctpV2Adapter.sol";
 import {ForkPins} from "./ForkPins.sol";
 
 /**
@@ -119,17 +119,23 @@ contract CctpV2AdapterForkTest is Test {
         // destination side: pretend to be the destination chain; agent = dstAgent
         vm.chainId(dstChainId);
         dst.setRemote(srcChainId, srcDomain, address(src));
+        _mockDestination(usdc, srcDomain, dstDomain, amount);
 
-        vm.mockCall(MESSAGE_TRANSMITTER_V2, abi.encodeWithSelector(IMessageTransmitterV2.receiveMessage.selector), abi.encode(true));
-        vm.prank(dstAgent);
-        (bytes32 id, uint64 srcChain, address srcAgent) = dst.finalize(abi.encode(message, bytes("")));
-        assertEq(id, transferId);
-        assertEq(srcChain, srcChainId);
-        assertEq(srcAgent, address(this));
+        {
+            vm.prank(dstAgent);
+            (bytes32 id, uint64 srcChain, address srcAgent) = dst.finalize(abi.encode(message, bytes("")));
+            assertEq(id, transferId);
+            assertEq(srcChain, srcChainId);
+            assertEq(srcAgent, address(this));
+        }
+
+        // AUDIT-C01 header and mint binding, on copies of the honest message
+        _assertHeaderAndMintBinding(dst, message, usdc, amount);
 
         // a burn from anyone but the registered peer adapter is rejected
         bytes memory tampered = message;
         _write32(tampered, 148 + 100, bytes32(uint256(uint160(makeAddr("impostor")))));
+        _mockMint(usdc, amount);
         vm.prank(dstAgent);
         vm.expectRevert(CctpV2Adapter.InvalidMessage.selector);
         dst.finalize(abi.encode(tampered, bytes("")));
@@ -137,6 +143,53 @@ contract CctpV2AdapterForkTest is Test {
         // and nobody but the agent can finalize
         vm.expectRevert(CctpV2Adapter.Unauthorized.selector);
         dst.finalize(abi.encode(message, bytes("")));
+    }
+
+    /// @dev AUDIT-C01: the destination is simulated on the source fork, so Circle's
+    ///      destination-side registry reads the header binding relies on are pinned to
+    ///      what the real destination chain returns. `receiveMessage` is mocked, so the
+    ///      mint the adapter measures is mocked too: the agent's balance reads `amount`
+    ///      higher after the call than before it.
+    function _mockDestination(address usdc, uint32 srcDomain, uint32 dstDomain, uint256 amount) internal {
+        vm.mockCall(MESSAGE_TRANSMITTER_V2, abi.encodeWithSelector(IMessageTransmitterV2.receiveMessage.selector), abi.encode(true));
+        vm.mockCall(MESSAGE_TRANSMITTER_V2, abi.encodeWithSelector(IMessageTransmitterV2.localDomain.selector), abi.encode(dstDomain));
+        vm.mockCall(
+            TOKEN_MESSENGER_V2,
+            abi.encodeWithSignature("remoteTokenMessengers(uint32)", srcDomain),
+            abi.encode(bytes32(uint256(uint160(TOKEN_MESSENGER_V2))))
+        );
+        vm.mockCall(
+            ITokenMessengerV2(TOKEN_MESSENGER_V2).localMinter(),
+            abi.encodeWithSignature("getLocalToken(uint32,bytes32)", srcDomain, bytes32(uint256(uint160(usdc)))),
+            abi.encode(usdc)
+        );
+        _mockMint(usdc, amount);
+    }
+
+    function _mockMint(address usdc, uint256 minted) internal {
+        bytes[] memory balances = new bytes[](2);
+        balances[0] = abi.encode(uint256(0));
+        balances[1] = abi.encode(minted);
+        vm.mockCalls(usdc, abi.encodeWithSelector(IERC20.balanceOf.selector, dstAgent), balances);
+    }
+
+    /// @dev AUDIT-C01: a generic message whose header does not prove a TokenMessenger
+    ///      burn is rejected even though every body field is the honest one, and so is a
+    ///      receipt that is not backed by a mint of at least `amount - maxFee`.
+    function _assertHeaderAndMintBinding(CctpV2Adapter dst, bytes memory honest, address usdc, uint256 amount) internal {
+        uint256[3] memory offsets = [uint256(44), 76, 108]; // header sender, recipient, destinationCaller
+        for (uint256 i; i < offsets.length; i++) {
+            bytes memory forged = bytes.concat(honest);
+            _write32(forged, offsets[i], bytes32(uint256(uint160(makeAddr("anyone")))));
+            vm.prank(dstAgent);
+            vm.expectRevert(CctpV2Adapter.InvalidMessage.selector);
+            dst.finalize(abi.encode(forged, bytes("")));
+        }
+
+        _mockMint(usdc, amount - 1);
+        vm.prank(dstAgent);
+        vm.expectRevert(CctpV2Adapter.InvalidMessage.selector);
+        dst.finalize(abi.encode(honest, bytes("")));
     }
 
     function _messageSent(Vm.Log[] memory logs) internal pure returns (bytes memory message) {
