@@ -8,6 +8,15 @@ libs = ['node_modules', 'lib']
 test = 'test'
 cache_path = 'cache_forge'
 
+# Release builds of contracts the owner deploys (C-01 adapter replacement). Same compiler
+# settings as every live cross-chain contract (solc 0.8.33, optimizer 200, EVM Paris, see
+# deployments/*/solcInputs); the default profile leaves the EVM version at forge's default.
+#   FOUNDRY_PROFILE=release forge build contracts/crosschain/ChainAgent.sol contracts/crosschain/bridges/CctpV2Adapter.sol
+[profile.release]
+evm_version = 'paris'
+out = 'out/release'
+cache_path = 'cache_forge/release'
+
 ignored_warnings_from = ["lib/", "node_modules/"] # ignore warnings from dependencies
 
 [lint]
