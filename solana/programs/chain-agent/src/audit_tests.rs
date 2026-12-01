@@ -12,11 +12,12 @@
 //!   - Circle `deposit_for_burn_with_hook` (debits the burn account) and
 //!     `receive_message` (credits the recipient token account).
 //!
-//! One host/on-chain difference matters and is stated where it applies: on the
-//! host a failing CPI returns `Err` to the caller, while on-chain a failing CPI
-//! aborts the whole transaction (agave `cpi_common`:
-//! `invoke_context.process_instruction(..)?`). Nothing asserted below depends on
-//! a CPI error being recoverable.
+//! On-chain a failing CPI aborts the whole transaction (agave `cpi_common`:
+//! `invoke_context.process_instruction(..)?`); the caller never sees an `Err` it
+//! could tolerate. The harness models that (AUDIT-SOL-3): a failing CPI records
+//! the abort in `World`, and `Fx::run` fails and rolls back the instruction
+//! whatever the program returned afterwards. Every Kamino CPI is logged with the
+//! reserve it touches, so a test can assert that a reserve got no CPI at all.
 
 use super::*;
 use anchor_lang::solana_program::{
@@ -42,6 +43,7 @@ const ERR_AMOUNT: u32 = 6004;
 const ERR_LIMIT: u32 = 6005;
 const ERR_SLIPPAGE: u32 = 6006;
 const ERR_CONSTRAINT_SEEDS: u32 = 2006;
+const ERR_CONSTRAINT_HAS_ONE: u32 = 2001;
 /// Stand-in for any klend refresh failure (ReserveDeprecated, InvalidOracleConfig, ...).
 const KAMINO_REFRESH_FAILED: u32 = 6066;
 
@@ -55,6 +57,11 @@ struct World {
     dead: HashSet<Pubkey>,
     /// USDC the MessageTransmitter stub credits to the recipient on receive.
     receive_mint: u64,
+    /// First failed CPI of the running instruction: on-chain it aborts the
+    /// whole transaction, so `Fx::run` fails with it regardless of the result.
+    aborted: Option<ProgramError>,
+    /// Every Kamino CPI: (reserve touched, instruction tag).
+    kamino: Vec<(Pubkey, [u8; 8])>,
 }
 
 static WORLD: OnceLock<Mutex<World>> = OnceLock::new();
@@ -97,7 +104,11 @@ impl SyscallStubs for Stubs {
         infos: &[AccountInfo],
         _seeds: &[&[&[u8]]],
     ) -> ProgramResult {
-        cpi(ix, infos)
+        let result = cpi(ix, infos);
+        if let Err(e) = &result {
+            world().aborted.get_or_insert(e.clone());
+        }
+        result
     }
 }
 
@@ -142,22 +153,30 @@ fn cpi(ix: &Instruction, infos: &[AccountInfo]) -> ProgramResult {
     }
     if ix.program_id == kamino::PROGRAM {
         let tag: [u8; 8] = ix.data[..8].try_into().unwrap();
-        if tag == kamino::REFRESH {
-            let reserve = find(infos, &ix.accounts[0].pubkey)?;
-            if world().dead.contains(reserve.key) {
-                return Err(ProgramError::Custom(KAMINO_REFRESH_FAILED));
-            }
-            let slot = world().slot;
+        let deposit = tag == kamino::DEPOSIT;
+        assert!(deposit || tag == kamino::REDEEM || tag == kamino::REFRESH, "unknown Kamino instruction");
+        let r = if tag == kamino::REFRESH { 0 } else if deposit { 1 } else { 2 };
+        let reserve = find(infos, &ix.accounts[r].pubkey)?;
+        world().kamino.push((*reserve.key, tag));
+        // A dead reserve (deprecated, frozen, migrated) fails every klend
+        // instruction that touches it.
+        if world().dead.contains(reserve.key) {
+            return Err(ProgramError::Custom(KAMINO_REFRESH_FAILED));
+        }
+        // klend's refresh_reserve, and the interest-only refresh that
+        // deposit_reserve_liquidity / redeem_reserve_collateral run first
+        // (deployed klend 686913e), both leave the reserve fresh in this slot.
+        let slot = world().slot;
+        {
             let mut d = reserve.try_borrow_mut_data()?;
             d[16..24].copy_from_slice(&slot.to_le_bytes());
             d[24] = 0;
+        }
+        if tag == kamino::REFRESH {
             return Ok(());
         }
-        let deposit = tag == kamino::DEPOSIT;
-        assert!(deposit || tag == kamino::REDEEM, "unknown Kamino instruction");
         let amount = u64::from_le_bytes(ix.data[8..16].try_into().unwrap());
-        let (r, i, c) = if deposit { (1, 7, 8) } else { (2, 8, 7) };
-        let reserve = find(infos, &ix.accounts[r].pubkey)?;
+        let (i, c) = if deposit { (7, 8) } else { (8, 7) };
         let idle = find(infos, &ix.accounts[i].pubkey)?;
         let collateral = find(infos, &ix.accounts[c].pubkey)?;
         if deposit {
@@ -265,6 +284,7 @@ struct Fx {
     idle: Pubkey,
     executor: Pubkey,
     governance: Pubkey,
+    guardian: Pubkey,
     strategies: Vec<Strategy>,
     burn: Vec<Meta>,
     receive: Vec<Meta>,
@@ -306,6 +326,8 @@ impl Fx {
                 oracles: [Pubkey::new_unique(), Pubkey::new_unique(), Pubkey::new_unique(), kamino::PROGRAM],
                 cap: 1_000_000 * ONE,
                 retired: false,
+                unreadable: false,
+                written_off: 0,
             })
             .collect();
         for (s, units) in strategies.iter().zip(collateral) {
@@ -417,7 +439,7 @@ impl Fx {
             (CCTP, false, false),
             (TRANSMITTER, false, false),
         ];
-        Fx { agent, idle, executor, governance, strategies, burn, receive, accounts }
+        Fx { agent, idle, executor, governance, guardian, strategies, burn, receive, accounts }
     }
 
     fn state(&self) -> Agent {
@@ -484,7 +506,13 @@ impl Fx {
             .values()
             .map(|a| (*a.key, a.lamports(), a.try_borrow_data().unwrap().to_vec(), *a.owner))
             .collect();
-        let result = crate::entry(&crate::ID, infos, &data);
+        world().aborted = None;
+        let mut result = crate::entry(&crate::ID, infos, &data);
+        // On-chain a failed CPI aborts the transaction: the program cannot
+        // swallow it, whatever it returned afterwards.
+        if let Some(e) = world().aborted.take() {
+            result = Err(e);
+        }
         if result.is_err() {
             for (key, lamports, data, owner) in snapshot {
                 let a = &self.accounts[&key];
@@ -528,6 +556,35 @@ impl Fx {
         let mut data = discriminator("global:retire_strategy").to_vec();
         data.push(index);
         self.run(&[(self.agent, false, true), (s.collateral, false, false), (self.governance, true, false)], data)
+    }
+
+    fn write_off(&self, signer: Pubkey, index: u8) -> ProgramResult {
+        let s = &self.strategies[index as usize];
+        let mut data = discriminator("global:write_off_strategy").to_vec();
+        data.push(index);
+        self.run(&[(self.agent, false, true), (s.collateral, false, false), (signer, true, false)], data)
+    }
+
+    fn set_unreadable(&self, signer: Pubkey, index: u8, unreadable: bool) -> ProgramResult {
+        let mut data = discriminator("global:set_unreadable").to_vec();
+        data.extend([index, unreadable as u8]);
+        self.run(&[(self.agent, false, true), (signer, true, false)], data)
+    }
+
+    fn set_oracles(&mut self, signer: Pubkey, index: u8, oracles: [Pubkey; 4]) -> ProgramResult {
+        for k in oracles {
+            self.accounts.entry(k).or_insert_with(|| leak(k, 1, vec![], kamino::PROGRAM, false));
+        }
+        self.strategies[index as usize].oracles = oracles;
+        let mut data = discriminator("global:set_strategy_oracles").to_vec();
+        data.push(index);
+        oracles.iter().for_each(|k| data.extend_from_slice(k.as_ref()));
+        self.run(&[(self.agent, false, true), (signer, true, false)], data)
+    }
+
+    /// Kamino CPIs since the last `world().kamino.clear()` that touched `reserve`.
+    fn kamino_cpis(&self, reserve: &Pubkey) -> Vec<[u8; 8]> {
+        world().kamino.iter().filter(|(r, _)| r == reserve).map(|(_, t)| *t).collect()
     }
 
     fn receive_prefix(&self, payer: Pubkey) -> Vec<Meta> {
@@ -647,37 +704,161 @@ fn audit_s1_fixed_retiring_a_lower_index_strategy_keeps_higher_strategies_operab
     assert_eq!(custom(err), ERR_ACCOUNTS);
 }
 
-/// S2 — one active reserve whose refresh fails while it still holds collateral
-/// blocks BridgeOut of IDLE USDC, blocks its own exit, and cannot be retired.
-/// (On-chain the refresh CPI failure aborts the transaction outright; on the
-/// host the stub returns Err — both end in the same rejected instruction.)
+const ERR_PROTOCOL: u32 = 6002;
+const ERR_UNAUTHORIZED: u32 = 6000;
+const ERR_UNREADABLE: u32 = 6012;
+
+/// SOL-3 FIXED. On `0e40b3f` one reserve whose refresh fails while it still
+/// holds collateral froze every action: on-chain the refresh CPI aborts the
+/// whole transaction, so the program's "tolerated observation" never ran, and
+/// Receive, Observe, BridgeOut of idle USDC, every Deallocate and every Allocate
+/// failed. The same holds below for an UNMARKED dead reserve (now with abort
+/// semantics in the harness). Once the guardian marks it unreadable, it gets no
+/// CPI in any action and everything else works again (required behaviours 1-2).
 #[test]
-fn audit_s2_dead_reserve_with_collateral_freezes_idle_and_its_own_exit() {
+fn audit_sol3_fixed_unreadable_strategy_gets_no_cpi_and_frees_idle_and_other_strategies() {
     let _g = serial();
-    let mut fx = Fx::new(&[10 * ONE, 0], 100 * ONE);
-    let executor = fx.executor;
+    let mut fx = Fx::new(&[10 * ONE, 5 * ONE], 100 * ONE);
+    let (executor, guardian, governance) = (fx.executor, fx.guardian, fx.governance);
     let burn = fx.burn.clone();
-    world().dead.insert(fx.strategies[0].reserve);
+    let (s0, s1) = (fx.strategies[0].clone(), fx.strategies[1].clone());
+    world().dead.insert(s0.reserve);
 
-    // 100 idle USDC that never touch Kamino cannot be sent home
-    let err = fx.execute(executor, &burn, Action::BridgeOut { amount: 100 * ONE, min_receive: 100 * ONE });
+    // Unmarked: the dead reserve's refresh aborts every instruction, Observe
+    // and BridgeOut of idle USDC included. Nothing is written.
+    assert_eq!(custom(fx.execute(executor, &[], Action::Observe)), KAMINO_REFRESH_FAILED);
+    let err = fx.execute(executor, &burn, Action::BridgeOut { amount: 50 * ONE, min_receive: 50 * ONE });
     assert_eq!(custom(err), KAMINO_REFRESH_FAILED);
-    // the dead reserve's own exit needs the same refresh
-    let r0 = fx.kamino_prefix(&fx.strategies[0].clone(), false);
-    let err = fx.execute(executor, &r0, Action::Deallocate { index: 0, amount: 10 * ONE, minimum: 10 * ONE });
-    assert_eq!(custom(err), KAMINO_REFRESH_FAILED);
-    // and it cannot be retired while it holds collateral
+    assert_eq!((fx.state().sequence, fx.idle_balance()), (0, 100 * ONE));
+
+    // D1: only the guardian (or governance) marks; a stranger or the executor cannot.
+    for who in [executor, Pubkey::new_unique()] {
+        fx.accounts.entry(who).or_insert_with(|| leak(who, 1, vec![], system_program::ID, false));
+        assert_eq!(custom(fx.set_unreadable(who, 0, true)), ERR_UNAUTHORIZED);
+    }
+    fx.set_unreadable(guardian, 0, true).unwrap();
+    assert!(fx.state().strategies[0].unreadable);
+    assert_eq!(custom(fx.set_unreadable(guardian, 0, false)), ERR_UNAUTHORIZED, "the guardian cannot clear");
+    world().kamino.clear();
+
+    // Observe
+    fx.execute(executor, &[], Action::Observe).unwrap();
+    let cp = fx.last_checkpoint();
+    assert_eq!((cp.positions[0].units, cp.positions[0].value, cp.positions[0].observation_failed), (10 * ONE, 0, true));
+    assert_eq!((cp.positions[1].units, cp.positions[1].value, cp.positions[1].observation_failed), (5 * ONE, 5 * ONE, false));
+
+    // Receive, by any relayer
+    let relayer = Pubkey::new_unique();
+    world().receive_mint = 20 * ONE;
+    let prefix = fx.receive_prefix(relayer);
+    fx.execute(relayer, &prefix, Action::Receive { message: fx.message(20 * ONE), attestation: vec![1] }).unwrap();
+    assert_eq!(fx.idle_balance(), 120 * ONE);
+    assert!(fx.last_checkpoint().positions[0].observation_failed);
+
+    // BridgeOut of idle USDC
+    fx.execute(executor, &burn, Action::BridgeOut { amount: 50 * ONE, min_receive: 50 * ONE }).unwrap();
+    assert_eq!(fx.idle_balance(), 70 * ONE);
+
+    // Allocate into and Deallocate from the OTHER strategy
+    let d1 = fx.kamino_prefix(&s1, true);
+    fx.execute(executor, &d1, Action::Allocate { index: 1, amount: 10 * ONE, minimum: 10 * ONE }).unwrap();
+    let r1 = fx.kamino_prefix(&s1, false);
+    fx.execute(executor, &r1, Action::Deallocate { index: 1, amount: 3 * ONE, minimum: 3 * ONE }).unwrap();
+    assert_eq!((fx.idle_balance(), fx.collateral(1)), (63 * ONE, 12 * ONE));
+    let cp = fx.last_checkpoint();
+    assert_eq!((cp.positions[0].units, cp.positions[0].observation_failed), (10 * ONE, true));
+    assert_eq!((cp.positions[1].value, cp.positions[1].observation_failed), (12 * ONE, false));
+
+    // The marked strategy itself is refused before any CPI, in both directions.
+    let d0 = fx.kamino_prefix(&s0, true);
+    let err = fx.execute(executor, &d0, Action::Allocate { index: 0, amount: ONE, minimum: ONE });
+    assert_eq!(custom(err), ERR_UNREADABLE);
+    let r0 = fx.kamino_prefix(&s0, false);
+    let err = fx.execute(executor, &r0, Action::Deallocate { index: 0, amount: ONE, minimum: ONE });
+    assert_eq!(custom(err), ERR_UNREADABLE);
+    // Required behaviour 1: zero Kamino CPIs into the marked reserve across all of it.
+    assert!(fx.kamino_cpis(&s0.reserve).is_empty(), "a marked strategy got a CPI");
+    assert!(!fx.kamino_cpis(&s1.reserve).is_empty());
+
+    // Governance exit for a reserve that will not come back: plain retirement
+    // still needs empty custody; write-off is governance-only and records units.
     assert_eq!(custom(fx.retire(0)), ERR_AMOUNT);
-    // allocation into the healthy strategy is blocked too
-    let d1 = fx.kamino_prefix(&fx.strategies[1].clone(), true);
-    let err = fx.execute(executor, &d1, Action::Allocate { index: 1, amount: ONE, minimum: ONE });
-    assert_eq!(custom(err), KAMINO_REFRESH_FAILED);
-    assert_eq!(fx.idle_balance(), 100 * ONE);
+    assert_eq!(custom(fx.write_off(guardian, 0)), ERR_CONSTRAINT_HAS_ONE);
+    assert_eq!(custom(fx.write_off(governance, 1)), ERR_PROTOCOL, "only a marked strategy");
+    fx.write_off(governance, 0).unwrap();
+    let state = fx.state();
+    assert!(state.strategies[0].retired);
+    assert_eq!(state.strategies[0].written_off, 10 * ONE);
+    // Permanently zero from now on, with no observation block for it at all.
+    fx.execute(executor, &[], Action::Observe).unwrap();
+    let cp = fx.last_checkpoint();
+    assert_eq!((cp.positions[0].units, cp.positions[0].value, cp.positions[0].observation_failed), (0, 0, false));
+    assert_eq!(cp.positions[1].value, 12 * ONE);
+    assert_eq!(custom(fx.set_unreadable(governance, 0, false)), ERR_PROTOCOL, "terminal");
+    assert!(fx.kamino_cpis(&s0.reserve).is_empty());
+}
 
-    // control: once the reserve refreshes again the same send goes through
-    world().dead.clear();
-    fx.execute(executor, &burn, Action::BridgeOut { amount: 100 * ONE, min_receive: 100 * ONE }).unwrap();
-    assert_eq!(fx.idle_balance(), 0);
+/// SOL-3 governance exit for a reserve Kamino re-oracled: the guardian marks it,
+/// governance rebinds its oracle keys and clears the mark, and the strategy is
+/// valued and exits again. The executor cannot clear the mark itself.
+#[test]
+fn audit_sol3_fixed_reoracled_reserve_is_rebound_by_governance_and_reads_again() {
+    let _g = serial();
+    let mut fx = Fx::new(&[10 * ONE], 0);
+    let (executor, guardian, governance) = (fx.executor, fx.guardian, fx.governance);
+    let reserve = fx.strategies[0].reserve;
+    fx.set_unreadable(guardian, 0, true).unwrap();
+    let fresh = [Pubkey::new_unique(), Pubkey::new_unique(), Pubkey::new_unique(), kamino::PROGRAM];
+    assert_eq!(custom(fx.set_oracles(guardian, 0, fresh)), ERR_CONSTRAINT_HAS_ONE);
+    fx.set_oracles(governance, 0, fresh).unwrap();
+    assert_eq!(fx.state().strategies[0].oracles, fresh);
+    // still marked: no CPI until governance clears it
+    world().kamino.clear();
+    fx.execute(executor, &[], Action::Observe).unwrap();
+    assert!(fx.last_checkpoint().positions[0].observation_failed);
+    assert!(fx.kamino_cpis(&reserve).is_empty());
+    fx.set_unreadable(governance, 0, false).unwrap();
+    fx.execute(executor, &[], Action::Observe).unwrap();
+    let cp = fx.last_checkpoint();
+    assert_eq!((cp.positions[0].value, cp.positions[0].observation_failed), (10 * ONE, false));
+    let r0 = fx.kamino_prefix(&fx.strategies[0].clone(), false);
+    fx.execute(executor, &r0, Action::Deallocate { index: 0, amount: 10 * ONE, minimum: 10 * ONE }).unwrap();
+    assert_eq!(fx.idle_balance(), 10 * ONE);
+}
+
+/// Item 5: Deallocate no longer pre-refreshes. The deployed klend redeem runs an
+/// interest-only `refresh_reserve(.., None, ..)` itself, so the redeem is the
+/// first Kamino CPI into the reserve; the valuation refresh follows it. Allocate
+/// keeps its pre-refresh.
+#[test]
+fn audit_sol3_deallocate_redeems_without_a_pre_refresh_allocate_keeps_it() {
+    let _g = serial();
+    let mut fx = Fx::new(&[10 * ONE], 10 * ONE);
+    let executor = fx.executor;
+    let s0 = fx.strategies[0].clone();
+    world().kamino.clear();
+    let r0 = fx.kamino_prefix(&s0, false);
+    fx.execute(executor, &r0, Action::Deallocate { index: 0, amount: 4 * ONE, minimum: 4 * ONE }).unwrap();
+    assert_eq!(fx.kamino_cpis(&s0.reserve), vec![kamino::REDEEM, kamino::REFRESH]);
+    world().kamino.clear();
+    let d0 = fx.kamino_prefix(&s0, true);
+    fx.execute(executor, &d0, Action::Allocate { index: 0, amount: 4 * ONE, minimum: 4 * ONE }).unwrap();
+    assert_eq!(fx.kamino_cpis(&s0.reserve), vec![kamino::REFRESH, kamino::DEPOSIT, kamino::REFRESH]);
+}
+
+/// The harness models on-chain CPI semantics: a program that swallowed a failed
+/// CPI would still fail, because the runtime aborts the transaction first.
+#[test]
+fn audit_harness_a_failed_cpi_aborts_the_instruction_even_if_swallowed() {
+    let _g = serial();
+    let fx = Fx::new(&[ONE], 0);
+    world().dead.insert(fx.strategies[0].reserve);
+    // a CPI issued and its error dropped, as a tolerating caller would
+    let ix = Instruction { program_id: kamino::PROGRAM, accounts: vec![AccountMeta::new(fx.strategies[0].reserve, false)], data: kamino::REFRESH.to_vec() };
+    let infos = [fx.accounts[&fx.strategies[0].reserve].clone()];
+    world().aborted = None;
+    let _ = anchor_lang::solana_program::program::invoke(&ix, &infos);
+    assert_eq!(world().aborted.take(), Some(ProgramError::Custom(KAMINO_REFRESH_FAILED)));
 }
 
 /// SOL-2 FIXED — on `ebe0cac` any account could append a checkpoint whose
