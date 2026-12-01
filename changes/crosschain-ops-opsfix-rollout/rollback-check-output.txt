@@ -1,0 +1,8 @@
+== old image 068a7eaf on transfer-index.prod-copy.json
+loaded sent=3 received=3 keys=["0x548fd5758f8535d1c8375921b5813b201d68fc065f5e94d4a984266871a938d3","0x8ce6064a70e70bd9b81a034d781fed0ff525afa3959fbef9b6b7cfb80b4c2856","0x3c428ce0b5a2441b16a82d69014ea68bf1c4c36fdaa7b089baa71759426ca515"]
+OLD ENGINE OK: consistentCut accepted this file
+exit=0
+== old image 068a7eaf on out/transfer-index.migrated.json
+loaded sent=3 received=3 keys=["0x548fd5758f8535d1c8375921b5813b201d68fc065f5e94d4a984266871a938d3@arbitrum","0x8ce6064a70e70bd9b81a034d781fed0ff525afa3959fbef9b6b7cfb80b4c2856@base","0x3c428ce0b5a2441b16a82d69014ea68bf1c4c36fdaa7b089baa71759426ca515@base"]
+OLD ENGINE FAILS: consistentCut threw: receipt 0x548fd5758f8535d1c8375921b5813b201d68fc065f5e94d4a984266871a938d3@arbitrum on arbitrum has no BridgeOut in the index
+exit=1
