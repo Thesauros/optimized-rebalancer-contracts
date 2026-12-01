@@ -4,33 +4,33 @@ Branch `fix/audit-core` (from `main` @ `ebe0cac`). Line numbers in findings refe
 commit `ebe0cac` unless stated otherwise. Out of scope by instruction: the number of signers / the
 threshold of the governance multisigs.
 
-## Кратко (RU)
+## Summary
 
-- **1 Critical, живой на mainnet.** `CctpV2Adapter.finalize` проверяет только поля тела burn-сообщения
-  (`mintRecipient`, `messageSender`, `hookData`) и не проверяет заголовок CCTP (`sender`/`recipient`/
-  `destinationCaller`). `MessageTransmitterV2.sendMessage` в CCTP V2 — permissionless, Circle аттестует
-  любое сообщение. Любой может «доставить» на `ChainAgent` фальшивый `BridgeIn` с любым `transferId`
-  за 1 wei: (1) заранее занять следующий `transferId` хаба и навсегда заморозить реальный перевод
-  (`AlreadyReceived`), (2) остановить NAV-сервис (фантомная квитанция → `consistentCut` падает →
-  тики не коммитятся → через 2 ч стоят клиринг, мгновенные выводы, отправки с хаба),
-  (3) исказить NAV. Доказано на форке Base+Arbitrum против **реально задеплоенных** контрактов.
-  Исправлено в коде (привязка заголовка + проверка фактического минта + аварийный `disableAdapter`);
-  **живые адаптеры нужно заменить** — порядок действий в C01-cctp-forged-burn.md §6.
-- **5 High:** OPS-1 (NAV-движок считает любую квитанцию с тем же id доставкой — исправлено),
-  SOL-1 и SOL-2 (Solana-программа — исправлено), SOL-3 (один «мёртвый» резерв Kamino замораживает
-  весь капитал на Solana — открыто, блокер активации Solana), CFG-1 (см. ниже — открыто).
-- **Medium:** HUB-1 и CFG-6 исправлены в коде; OPS-2…OPS-5, SOL-4, SOL-5, CFG-2…CFG-5, CFG-7 —
-  открыты, с рекомендациями.
-- **Деплой/управление (живое состояние):** ключ управления `0xafA9…8F9D` — EOA с делегированием
-  EIP-7702 (MetaMask DeleGator) на Base и Arbitrum, и он же владеет всеми ProxyAdmin, Timelock,
-  ProviderManager и ролями (CFG-1, High — снять делегирование сейчас; вопрос числа подписей вне scope);
-  проверки «governance — это Safe» в скриптах ротации принимают такой EOA (CFG-5); лимит депозитов эпохи
-  на стенде поднят до 100 000 USDC непрозрачной Timelock-операцией (CFG-7); ProviderManager на
-  Base/Arbitrum старый (CFG-3); стратегия Arbitrum на legacy-реализации (CFG-4); апгрейды кода идут
-  мимо Timelock (CFG-2).
-- Solana ещё не активирована: все SOL-находки — до запуска. Активировать только после SOL-3/4/5.
-- Все изменения покрыты тестами: Foundry (unit/tick/audit + форки CCTP), ops `node --test`,
-  Rust host-harness. Результаты и команды — §7.
+- **1 Critical, live on mainnet.** `CctpV2Adapter.finalize` checks only burn-message body fields
+  (`mintRecipient`, `messageSender`, `hookData`) and not the CCTP header (`sender`/`recipient`/
+  `destinationCaller`). In CCTP V2 `MessageTransmitterV2.sendMessage` is permissionless and Circle
+  attests every message. Anyone can "deliver" a fake `BridgeIn` with any `transferId` to a `ChainAgent`
+  for 1 wei: (1) pre-claim the hub's next `transferId` and freeze the real transfer forever
+  (`AlreadyReceived`), (2) stop the NAV service (phantom receipt → `consistentCut` throws → no Ticks
+  are committed → after 2 h clearing, instant exits and hub sends stop), (3) distort NAV. Proven on
+  Base+Arbitrum forks against the **actually deployed** contracts. Fixed in code (header binding +
+  actual-mint check + emergency `disableAdapter`); **the live adapters must be replaced**, in the order
+  given in C01-cctp-forged-burn.md §6.
+- **5 High:** OPS-1 (the NAV engine treated any receipt with the same id as the delivery; fixed),
+  SOL-1 and SOL-2 (Solana program; fixed), SOL-3 (one dead Kamino reserve freezes all Solana capital;
+  open, blocks Solana activation), CFG-1 (see below; open).
+- **Medium:** HUB-1 and CFG-6 fixed in code; OPS-2…OPS-5, SOL-4, SOL-5, CFG-2…CFG-5, CFG-7 open, with
+  recommendations.
+- **Deployment/governance (live state):** the governance key `0xafA9…8F9D` is an EOA with an EIP-7702
+  delegation (MetaMask DeleGator) on Base and Arbitrum, and the same key owns every ProxyAdmin,
+  Timelock, ProviderManager and role (CFG-1, High: clear the delegation now; the signer count is out
+  of scope). The "governance is a Safe" checks in the rotation scripts accept such an EOA (CFG-5). The
+  stand's epoch deposit cap was raised to 100,000 USDC through an opaque Timelock operation (CFG-7).
+  The Base/Arbitrum ProviderManagers are the old build (CFG-3). The Arbitrum strategy runs the legacy
+  implementation (CFG-4). Code upgrades bypass the Timelock (CFG-2).
+- Solana is not activated yet: every SOL finding is pre-launch. Activate only after SOL-3/4/5.
+- Every change is covered by tests: Foundry (unit/tick/audit + CCTP forks), ops `node --test`, the
+  Rust host harness. Results and commands in §7.
 
 ## 1. Scope and method
 
