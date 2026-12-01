@@ -134,9 +134,12 @@ preflight and the same `cast send` again. A second clear is harmless.
 Then the same for Arbitrum:
 
 ```bash
-cast send $GOV --auth $ZERO --rpc-url $ARB_RPC $SIGNER
+cast send $GOV --auth $ZERO --gas-limit 300000 --rpc-url $ARB_RPC $SIGNER
 cast code $GOV --rpc-url $ARB_RPC                # must print 0x
 ```
+
+On Arbitrum `cast send` without `--gas-limit` fails with `intrinsic gas too low`: the node's estimate
+omits the authorization cost. The executed clear used 37 186 gas (`0x9142`) with a 300 000 limit.
 
 Do not send anything on Ethereum: the code is already empty.
 

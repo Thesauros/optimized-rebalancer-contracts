@@ -1,0 +1,62 @@
+{
+  "executedOnUtc": "2026-12-01",
+  "executedBy": "agent on owner's instruction (stand profile), key from the deployer .env",
+  "base": {
+    "txHash": "0x6b49f84c4d2e4fb0d9bdf96c9b9e665b5dd2d99b6bd2268a0d88d9ffe8f3aa58",
+    "block": 64824879,
+    "nonceBefore": 4724,
+    "nonceAfter": 4726,
+    "codeAfter": "0x"
+  },
+  "arbitrum": {
+    "txHash": "0xbf69bef9ad53b1f5d8f18651dddf830f3b3380c976f0d476eb3d50897fb93310",
+    "block": 529249238,
+    "nonceBefore": 671,
+    "nonceAfter": 673,
+    "codeAfter": "0x",
+    "gasLimit": 300000,
+    "gasUsed": 37186,
+    "note": "first attempt without --gas-limit was rejected by the node (intrinsic gas too low); nothing was mined"
+  },
+  "mainnet": {
+    "txHash": null,
+    "codeAfter": "0x",
+    "note": "no code on 2026-12-01, nothing sent"
+  },
+  "check": {
+    "address": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+    "ok": true,
+    "results": [
+      {
+        "network": "arbitrum",
+        "chainId": 42161,
+        "block": 529249313,
+        "rpc": "ARBITRUM_RPC_URL",
+        "code": "0x",
+        "delegatedTo": null,
+        "nonce": 673,
+        "ok": true
+      },
+      {
+        "network": "base",
+        "chainId": 8453,
+        "block": 64825121,
+        "rpc": "BASE_RPC_URL",
+        "code": "0x",
+        "delegatedTo": null,
+        "nonce": 4726,
+        "ok": true
+      },
+      {
+        "network": "mainnet",
+        "chainId": 1,
+        "block": 26537527,
+        "rpc": "ETHEREUM_RPC_URL",
+        "code": "0x",
+        "delegatedTo": null,
+        "nonce": 66,
+        "ok": true
+      }
+    ]
+  }
+}
