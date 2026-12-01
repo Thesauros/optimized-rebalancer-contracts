@@ -233,15 +233,50 @@ restart. Do not delete on-chain checkpoints or use a cache from another genesis,
 program or agent. CCTP event-account rent reclamation can be handled separately
 through Circle's supported operator flow.
 
-A checkpoint position carries an `observation_failed` flag. Receive and Observe
-tolerate a reserve that cannot be refreshed or valued, so a dead Kamino reserve
-cannot strand an inbound transfer, and record `value: 0` with that flag set. Zero
-then means unknown, not free: NAV refuses to price the cut while any position with
-units carries the flag, and the spoke halts rather than under-reports. Retire the
-strategy once its collateral is empty to clear it. A reserve passed read-only is
-rejected up front rather than tolerated, so a permissionless Receive or Observe
-cannot set that flag on a checkpoint by handing it accounts the refresh CPI cannot
-write.
+### Unreadable reserves (AUDIT-SOL-3)
+
+Every action refreshes and values every live strategy, and on-chain a failing
+CPI aborts the whole transaction: the program never sees an error it could
+tolerate. A Kamino reserve that stops refreshing (deprecated, frozen, migrated,
+oracle reconfigured or closed) would therefore block Receive, Observe, BridgeOut
+of idle USDC and every Allocate/Deallocate. Instead:
+
+* **Mark (guardian, instant).** `set_unreadable(index, true)` may be signed by the
+  guardian or governance. A marked strategy gets no Kamino CPI in any action. Its
+  observation block is still sent (layout unchanged) but only its cToken custody
+  is read; the checkpoint entry records those `units`, `value = 0` and
+  `observation_failed = true`. Allocate and Deallocate through it are refused
+  (`Unreadable`). Everything else keeps working.
+* **Clear (governance only).** `set_unreadable(index, false)`, once the reserve
+  refreshes again. Mirrors `disableRoute`/`disableAdapter` on EVM: stopping is
+  instant, starting again is governance.
+* **Re-oracled reserve (governance).** `set_strategy_oracles(index, [pyth,
+  switchboard price, switchboard twap, scope])` rebinds a *marked* strategy's
+  oracle keys (`KAMINO_PROGRAM` for an unused slot), then governance clears the
+  mark. klend validates each oracle account against the reserve's own config, so
+  these keys select accounts; they cannot steer a price.
+* **Dead for good (governance).** `write_off_strategy(index)` retires a *marked*
+  strategy whatever its custody holds and records the units in `written_off`.
+  From then on its entry is a permanent zero and NAV values it at 0. Plain
+  `retire_strategy` still requires empty custody.
+
+NAV values a flagged position like an unhealthy EVM strategy: bid 0, offer =
+the previous accepted offer (`docs/nav-reproduction.md`). One dead reserve no
+longer halts every chain's NAV. Any other inconsistency (a flagged entry with a
+value) still fails the cut closed.
+
+Trade-off of the guardian mark (owner decision D1): a guardian can force bid 0 on
+a healthy position. The TickAccountant spread and quarantine bounds limit the
+damage, but anyone exiting at that moment gets the lower price, and capital in
+that strategy cannot be moved until governance clears the mark. See threat T30
+in `docs/cross-chain-threat-model.md`.
+
+Deallocate does not refresh the reserve first: the deployed klend (release
+v1.28.0, commit `686913e`, OtterSec-verified on-chain build) runs an
+interest-only `refresh_reserve(reserve, &clock, None, ..)` inside
+`redeem_reserve_collateral` before its staleness check. Allocate keeps its
+pre-refresh. A reserve passed read-only, or with a wrong market/oracle key, is
+rejected outright (AUDIT-SOL-2).
 
 The cache is a trusted accounting input, so it is protected like one. The reader
 creates the file `0600` and its directory `0700`, tightens an existing
