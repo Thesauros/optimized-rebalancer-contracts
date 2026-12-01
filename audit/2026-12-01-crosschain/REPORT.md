@@ -16,10 +16,18 @@ threshold of the governance multisigs.
   (3) исказить NAV. Доказано на форке Base+Arbitrum против **реально задеплоенных** контрактов.
   Исправлено в коде (привязка заголовка + проверка фактического минта + аварийный `disableAdapter`);
   **живые адаптеры нужно заменить** — порядок действий в C01-cctp-forged-burn.md §6.
-- **4 High:** OPS-1 (NAV-движок считает любую квитанцию с тем же id доставкой — исправлено),
+- **5 High:** OPS-1 (NAV-движок считает любую квитанцию с тем же id доставкой — исправлено),
   SOL-1 и SOL-2 (Solana-программа — исправлено), SOL-3 (один «мёртвый» резерв Kamino замораживает
-  весь капитал на Solana — открыто, блокер активации Solana).
-- **Medium:** HUB-1 исправлено; OPS-2…OPS-5, SOL-4, SOL-5 — открыты, с рекомендациями.
+  весь капитал на Solana — открыто, блокер активации Solana), CFG-1 (см. ниже — открыто).
+- **Medium:** HUB-1 и CFG-6 исправлены в коде; OPS-2…OPS-5, SOL-4, SOL-5, CFG-2…CFG-5, CFG-7 —
+  открыты, с рекомендациями.
+- **Деплой/управление (живое состояние):** ключ управления `0xafA9…8F9D` — EOA с делегированием
+  EIP-7702 (MetaMask DeleGator) на Base и Arbitrum, и он же владеет всеми ProxyAdmin, Timelock,
+  ProviderManager и ролями (CFG-1, High — снять делегирование сейчас; вопрос числа подписей вне scope);
+  проверки «governance — это Safe» в скриптах ротации принимают такой EOA (CFG-5); лимит депозитов эпохи
+  на стенде поднят до 100 000 USDC непрозрачной Timelock-операцией (CFG-7); ProviderManager на
+  Base/Arbitrum старый (CFG-3); стратегия Arbitrum на legacy-реализации (CFG-4); апгрейды кода идут
+  мимо Timelock (CFG-2).
 - Solana ещё не активирована: все SOL-находки — до запуска. Активировать только после SOL-3/4/5.
 - Все изменения покрыты тестами: Foundry (unit/tick/audit + форки CCTP), ops `node --test`,
   Rust host-harness. Результаты и команды — §7.
@@ -72,9 +80,17 @@ live deployment. Nothing was broadcast to any network.
 | OPS-9 | Index never prunes receipts orphaned by a reorg | Low | Open |
 | OPS-10 | `tx.wait()` without timeout, no fee bumping, shared nonce resets | Low | Open |
 | SOL-7 | Single-step governance handover, no events, on Solana | Low | Open |
-| HUB-6, HUB-7, HUB-9, HUB-10, OPS-11, SOL-8, INF-1…INF-5 | Informational | Info | See §5.6 |
+| CFG-1 | Governance key is an EIP-7702 delegated MetaMask account holding every power instantly | High | Open — clear the delegation now (§5.5) |
+| CFG-2 | Code upgrades bypass the Timelock (ProxyAdmin owner) | Medium | Open |
+| CFG-3 | Base/Arbitrum ProviderManagers allow instant Compound market repointing | Medium | Open |
+| CFG-4 | Arbitrum strategy still on the legacy implementation | Medium | Open |
+| CFG-5 | Release "is a Safe" checks accept EIP-7702 EOAs | Medium | Open |
+| CFG-6 | No fast inbound stop on deployed agents | Medium | Fixed in code (AGT-1), deploy pending |
+| CFG-7 | Stand deposit cap raised 200× through an opaque raw-calldata Timelock op | Medium | Open |
+| CFG-8 … CFG-13 | Untracked executors, spoke↔spoke peers, adapter-replacement tooling, monitor lookback, registry drift, treasuries | Low | Open |
+| HUB-6, HUB-7, HUB-9, HUB-10, OPS-11, SOL-8, CFG-14, INF-1…INF-5 | Informational | Info | See §5.5, §5.6 |
 
-Deployment / governance findings from the live-state review are in §5.5.
+Deployment / governance findings come from the read-only live-state review (§5.5).
 
 ## 3. System model in one paragraph
 
@@ -298,7 +314,55 @@ Full write-up, live addresses, PoC table and the live-remediation order: **[C01-
 
 ### 5.5 Deployment and governance (live state, read-only)
 
-_Live role/ownership/route review in progress; recorded in the follow-up commit on this branch._
+Verified read-only on 2026-12-01 (`cast call/code/storage`, event history, `eth_call` simulation).
+Addresses, routes, peers, caps and parameters match the registry; nothing is in flight. The risks are
+in who holds power and in the tooling the release rotation depends on. The single-key / signer-count
+aspect is out of scope by instruction and is not rated here; CFG-1 and CFG-5 are about properties of
+the key and of the rotation checks that remain dangerous independently of the signer count.
+
+EOA below = `0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D`; X1 = `0x8d850d6807B115AC47F43bd04214A60d83fa47eD`;
+X2 = `0x9B77753b62d179e35C670E6179F577f4399D82FE`.
+
+| ID | Finding | Evidence | Severity | Recommendation |
+|---|---|---|---|---|
+| CFG-1 | **The governance key is an EIP-7702 delegated MetaMask smart account** and holds every power instantly (owner of all 8 ProxyAdmins, 3 Timelocks, 3 ProviderManagers; ADMIN/EXECUTOR/GUARDIAN/NAV_UPDATER everywhere; fee treasury) | `cast code EOA` on Base and Arbitrum = `0xef0100 63c0c19a…e32b` (`EIP7702StatelessDeleGator` 1.3.0, DelegationManager + EntryPoint v0.7); three `RedeemedDelegation` events rooted at the EOA on Arbitrum used an *open* delegate (`ANY_DELEGATE`) — consumed one-shot DeFi actions, no live authority found | High | Any future over-broad delegation or ERC-4337 operation the key signs in a wallet can run `ProxyAdmin.upgradeAndCall` on every cross-chain proxy — total, instant loss, and the NAV corridor is void because the same key is updater and ADMIN. Clear the 7702 delegation now (type-4 authorization to `address(0)`) on Base and Arbitrum, never use the key in a wallet/dApp again, execute phase 6 and retire the key from ops roles too |
+| CFG-2 | Code upgrades bypass the 24 h Timelock: every ProxyAdmin is owned by the EOA and phase 6 hands it to the Safe, never to the Timelock | `ProxyAdmin.owner()` on all proxies; `01-deploy.ts`, `06-rotate-governance.ts` | Medium | Make each chain's Timelock the ProxyAdmin owner (Safe owns the Timelock); keep emergencies on guardian pause/freeze/`disableAdapter`. Same rule for the Solana upgrade authority |
+| CFG-3 | Base and Arbitrum `ProviderManager`s predate the 2026-10-27 fix: the owner can repoint Compound's market instantly | codehash `0x3a57…71`, no `InvalidSource`; `eth_call setYieldToken(...)` from the owner succeeds on Base/Arbitrum, reverts `SourceAlreadyConfigured` on Ethereum's PM | Medium | Arbitrum (unpinned legacy strategy): instant price manipulation of the agent's strategy shares, and the pending `initializeSecurityAccounting` would pin whatever is configured. Base (pinned): instant DoS of `totalAssets()`. Deploy the remediated PM + CompoundV3Provider through the Timelock; stopgap: transfer PM ownership to the Timelock now |
+| CFG-4 | The Arbitrum strategy still runs the legacy implementation | impl codehash `0x7afb…c5d3`; `getHighWaterMark()` reverts | Medium | Unreadable providers count as 0 on exit (agent redeems at an understated price), rolling-baseline performance fee, unpinned sources. Run the prepared atomic `upgradeAndCall` + `initializeSecurityAccounting` after CFG-3; keep Arbitrum allocations at zero until then |
+| CFG-5 | The release guards that require governance "to be a contract (Safe)" accept EIP-7702 EOAs | `01-deploy.ts` (production), `06-rotate-governance.ts` (`NEW_SAFE`), `ops/src/checks/deployment.ts` only test `getCode != 0x`; the current EOA passes | Medium | The planned release fix for the single key can be silently defeated. Reject code starting `0xef0100`; verify Safe singleton, `VERSION`, owners and threshold |
+| CFG-6 | No fast stop for inbound deliveries on the deployed agents | `receiveBridge` permissionless; `setAdapter` Timelock-only | Medium | Same as AGT-1: `disableAdapter` is in this branch, not yet deployed — ship it with the adapter replacement |
+| CFG-7 | The stand's deposit cap was raised 200× through an opaque raw-calldata Timelock operation not recorded in the repo | Base Timelock `Queued` @58327996, `Executed` @58761568, empty `signature`; decoded `setLimits`; live `limits().maxEpochDeposits` = 1e11 (100,000 USDC) vs registry/docs 500 | Medium | The cap that bounded stand exposure under single-key governance no longer does, while spoke recalls stay at 200 USDC/day/route. Restore the registry value (or rotate first), keep the registry the source of truth, forbid raw-calldata Timelock ops, decode `data` in the monitor |
+| CFG-8 | Two EXECUTOR holders nobody tracks | `hasRole(EXECUTOR, X1/X2)` = true on Base Strategy, ChainAgent, EpochVault (and Arbitrum Strategy/ChainAgent); no revocations in the role history; phase 6 revokes only `old.executor`; checks only test the designated holder | Low | Revoke or document; phase 6 revokes every holder not in the registry; `checkDeployment` replays role events |
+| CFG-9 | Spokes trust each other with no route between them | Arbitrum `isPeer(1, ethAgent)` and Ethereum `isPeer(42161, arbAgent)` = true; remotes set both ways | Low | Widens the accepted origins for the forged-message class (C-01). `setPeer(..., false)` and drop the spoke remotes |
+| CFG-10 | The adapter replacement C-01 needs cannot be planned with the current tooling | Base/Arbitrum adapters are the pre-2026-11-11 build (4595 B, no domain-collision guard), Ethereum's 4991 B; `routeId(src,dst)` has no version, so phase 2 throws on an endpoint change, phase 5 ignores an adapter mismatch, the monitor checks the old id | Low | Versioned route ids and a runbook (old adapter disabled per C-01 §6; nothing is in flight today) |
+| CFG-11 | Queued Timelock operations drop out of the monitor before they expire | `MONITOR_TIMELOCK_LOOKBACK_BLOCKS` 500k ≈ 35 h on Arbitrum vs 1 d delay + 14 d grace | Low | Time-based lookback ≥ delay + grace, or index from the manifest start block |
+| CFG-12 | Registry drift: Monad (143) and a Base→Monad route are registered without a manifest | `05-governance-plan` throws in the `setChains` branch on Base; `04-verify` fails; a fresh hub deploy would put 143 into the chain set and stop Ticks | Low | Gate registry entries on an existing manifest |
+| CFG-13 | Treasuries stay on the old key after rotation | strategy treasury = EOA on all chains; phase 6 does not change it; accountant treasury change only printed | Low | Rotate every treasury in phase 6 and assert it in phase 4 |
+| CFG-14 | `Timelock.execute` drops the revert reason; ownership transfer has no delay; adapter remotes cannot be removed; one expired op still shows `queued`; route checks ignore `maxFeeBps`/refill | code / live state | Info | — |
+
+Live role and ownership map:
+
+| Chain | Contract | ProxyAdmin owner | ADMIN | EXECUTOR | GUARDIAN | NAV_UPDATER |
+|---|---|---|---|---|---|---|
+| Base | Strategy `0x4cBb…1F33` | EOA | EOA | EOA, X1, X2 | – | – |
+| Base | ChainAgent `0x3BAf…6B83` | EOA | EOA | EOA, X1, X2 | EOA | – |
+| Base | TickAccountant `0xB458…8b27` | EOA | EOA | – | EOA | EOA |
+| Base | EpochVault `0x33c4…7cB6` | EOA | EOA | EOA, X1, X2 | EOA | – |
+| Arbitrum | Strategy `0xD211…2B71` (legacy) | EOA | EOA | EOA, X1, X2 | – | – |
+| Arbitrum | ChainAgent `0x10Da…Ddd9` | EOA | EOA | EOA, X1, X2 | EOA | – |
+| Ethereum | Strategy `0x5Df3…732b` | EOA | EOA | EOA | – | – |
+| Ethereum | ChainAgent `0x0f27…dFB4` | EOA | EOA | EOA | EOA | – |
+
+Timelocks (Base `0x540c…87ee`, Arbitrum `0x5383…b948`, Ethereum `0x7a5A…60Bc`): owner EOA, no pending
+owner, delay 86 400 s, nothing pending. CctpV2Adapter governance = each chain's Timelock.
+
+Sound: all implementations have initializers disabled and every proxy was initialized in its creation
+transaction; each agent trusts exactly its own adapter; routes hub → {1, 42161} and spokes → 8453 carry
+the right adapter and destination agent with `maxFeeBps` 10; no Monad or Solana routes; no duplicate
+CCTP domains; TickAccountant chain set `[1, 8453, 42161]`, config and buckets equal the stand registry
+and every derived relation holds (`maxSnapshotAge` 480 < 512, `maxClearingDelay` 8580 ≥ 7680,
+`instantFee` 0.25% ≥ 0.2%, `minTickInterval` 300 ≥ 20); strategy provider order, entry provider, caps
+and (Base, Ethereum) pinned sources match the registry; unlimited allowances only to listed sources.
 
 ### 5.6 Informational
 
@@ -355,8 +419,10 @@ No storage layout changed: `ChainAgent`, `TickAccountant`, `EpochVault` keep the
 
 ### Rollout order for the live deployment
 
+0. Governance key: clear its EIP-7702 delegation on Base and Arbitrum and stop using it in any wallet
+   (CFG-1); revoke the untracked executors X1/X2 (CFG-8).
 1. Guardian: `disableRoute` on every EVM route (instant). Nothing is in flight today (hub nonce 1,
-   Arbitrum nonce 2, all received).
+   Arbitrum nonce 2, all received). Remove the spoke↔spoke peers/remotes (CFG-9).
 2. Ship the ops update (OPS-1) — phantom receipts can no longer halt Ticks; strays alert.
 3. Upgrade the three `ChainAgent` proxies (adds `disableAdapter`) and disable the old adapters, or
    queue `setAdapter(old, false)` through the Timelocks.

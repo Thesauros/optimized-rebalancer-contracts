@@ -100,13 +100,17 @@ header-recipient, header-destinationCaller and short-mint rejections; all 199 no
 ## 6. Remediation of the live deployment (order matters)
 
 1. **Now, no code:** guardian `disableRoute` on every EVM route of every agent (instant). Confirm nothing
-   is in flight (on 2026-12-01: hub nonce 1 and Arbitrum nonce 2, all received).
+   is in flight (on 2026-12-01: hub nonce 1 and Arbitrum nonce 2, all received). Remove the unneeded
+   spoke↔spoke peers (Arbitrum trusts Ethereum's agent and vice versa, CFG-9): they only widen the set
+   of origins a forged message can claim.
 2. **Now, ops:** ship the NAV-engine hardening (receipts matched on source chain + source agent +
    destination chain, unmatched receipts ignored and alerted instead of throwing) so a phantom receipt
    cannot halt Ticks. See the ops findings.
 3. **Contain the old adapters:** either upgrade the ChainAgent proxies to this branch's implementation and
    call `disableAdapter(old)` instantly, or queue Timelock `setAdapter(old, false)` on all three agents
    (24 h window during which phantom receipts remain possible — step 2 is what keeps that window safe).
+   The ProxyAdmins are owned by the governance EOA today (instant upgrade); that key is EIP-7702
+   delegated (CFG-1) — clear the delegation before using it for anything else.
 4. **Deploy the fixed adapter** on every chain, then through the Timelock: `setRemote` both ways,
    `setAdapter(new, true)`, `addRoute` with **new** route ids (endpoints are permanent), limits as before.
 5. **Monitor:** alert on every `BridgeIn` without a matching `BridgeOut` (source chain, source agent,
