@@ -5,9 +5,10 @@ import path from 'node:path';
 import { Interface, Provider, keccak256, zeroPadValue } from 'ethers';
 import { ACCESS, ADAPTER, CHAIN_AGENT, EPOCH_VAULT, MORPHO_V2_VAULT, OWNABLE, PROVIDER, PROVIDER_MANAGER, STRATEGY, TICK_ACCOUNTANT, TIMELOCK } from '../src/abi';
 import { checkDeployment } from '../src/checks/deployment';
-import { HUB_PARAMS, NETWORKS } from '../../deploy/crosschain/registry';
+import { HUB_PARAMS, NETWORKS, routeId } from '../../deploy/crosschain/registry';
 
 const adapterRuntime = '0x60016000';
+const ZERO = '0x0000000000000000000000000000000000000000';
 const manifests = Object.fromEntries(['base', 'arbitrum'].map((key) => {
   const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'deployments', key, 'crosschain.json'), 'utf8'));
   // Candidate release manifest, not a claim that the two providers are deployed.
@@ -181,4 +182,55 @@ test('only runtime monitoring accepts the exact five-provider Arbitrum set while
   const substituted = { ...arbitrum, contracts: { ...arbitrum.contracts, CompoundV3Provider: manifests.arbitrum.contracts.FluidProvider } };
   const drift = await checkDeployment(chain, 'arbitrum', substituted, { ...active, arbitrum: substituted }, ids, runtime, 'monitor');
   assert.ok(drift.some(r => r.label === 'strategy providers' && !r.ok));
+});
+
+/** Arbitrum checked with Ethereum in the runtime set: a spoke <-> spoke pair (CFG-9). */
+function spokePair(spokeTrust: boolean): Provider {
+  const inner = provider({ key: 'arbitrum' });
+  return {
+    ...inner,
+    call: async (tx: { to: string; data: string }) => {
+      const parsed = abi.parseTransaction({ data: tx.data })!;
+      if (parsed.name === 'remotes' && parsed.args[0] === 1n) {
+        return abi.encodeFunctionResult('remotes', spokeTrust ? [0, '0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4', true] : [0, '0x0000000000000000000000000000000000000000', false]);
+      }
+      if (parsed.name === 'isPeer' && parsed.args[0] === 1n) return abi.encodeFunctionResult('isPeer', [spokeTrust]);
+      return (inner as any).call(tx);
+    },
+  } as unknown as Provider;
+}
+
+test('spokes must not trust each other: no peer, no adapter remote (CFG-9)', async () => {
+  const mainnet = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'deployments', 'mainnet', 'crosschain.json'), 'utf8'));
+  const all = { ...manifests, mainnet };
+  const networks = { ...runtime, mainnet: NETWORKS.mainnet };
+  const clean = await checkDeployment(spokePair(false), 'arbitrum', manifests.arbitrum, all, ids, networks, 'monitor');
+  assert.deepEqual(clean.filter((r) => !r.ok), []);
+  assert.ok(clean.some((r) => r.label === 'no agent peer mainnet (spoke <-> spoke)' && r.ok));
+  assert.ok(!clean.some((r) => r.label === 'route arbitrum->mainnet'), 'no spoke <-> spoke route is expected');
+  const trusting = await checkDeployment(spokePair(true), 'arbitrum', manifests.arbitrum, all, ids, networks, 'monitor');
+  assert.deepEqual(trusting.filter((r) => !r.ok).map((r) => r.label).sort(),
+    ['no adapter remote mainnet (spoke <-> spoke)', 'no agent peer mainnet (spoke <-> spoke)']);
+});
+
+test('route checks read the registry route version (C-01 replacement routes)', async () => {
+  const v2 = routeId(42161n, 8453n, 2);
+  const chain = (only: string): Provider => {
+    const inner = provider({ key: 'arbitrum' });
+    return {
+      ...inner,
+      call: async (tx: { to: string; data: string }) => {
+        const parsed = abi.parseTransaction({ data: tx.data })!;
+        if (parsed.name === 'getRoute' && parsed.args[0] !== only) {
+          return abi.encodeFunctionResult('getRoute', [[ZERO, 0, ZERO, 0, false, 0, 0, 0, 0, 0]]);
+        }
+        return (inner as any).call(tx);
+      },
+    } as unknown as Provider;
+  };
+  const bumped = { ...runtime, arbitrum: { ...runtime.arbitrum, routeVersions: { '8453': 2 } } };
+  const ok = await checkDeployment(chain(v2), 'arbitrum', manifests.arbitrum, manifests, ids, bumped, 'monitor');
+  assert.ok(ok.some((r) => r.label === 'route arbitrum->base' && r.ok));
+  const stale = await checkDeployment(chain(v2), 'arbitrum', manifests.arbitrum, manifests, ids, runtime, 'monitor');
+  assert.ok(stale.some((r) => r.label === 'route arbitrum->base' && !r.ok), 'v1 id no longer satisfies a v2 registry');
 });

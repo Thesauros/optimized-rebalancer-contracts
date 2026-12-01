@@ -10,7 +10,7 @@ import {
   keccak256,
   ZeroAddress,
 } from 'ethers';
-import { NETWORKS, PROFILE, routeId } from '../deploy/crosschain/registry';
+import { NETWORKS, PROFILE, currentRouteId } from '../deploy/crosschain/registry';
 import { ADAPTER, CHAIN_AGENT, TICK_ACCOUNTANT, TIMELOCK } from '../ops/src/abi';
 import { loadManifest, Manifest, rpcUrl } from '../ops/src/config';
 
@@ -80,7 +80,7 @@ export function ethereumPeerChanges(source: Network, dest: Network, c: Contracts
   if (equal(route.adapter, ZeroAddress)) {
     actions.push(
       call(c.ChainAgent, 'addRoute(bytes32,address,uint64,address,uint16,uint128,uint128,uint128)', [
-        routeId(src.chainId, chainId),
+        currentRouteId(src, chainId),
         c.CctpV2Adapter,
         chainId,
         peer.ChainAgent,
@@ -243,7 +243,7 @@ async function peerChanges(src: Awaited<ReturnType<typeof snapshot>>, dst: Await
     src.adapter.remotes(chain.chainId, at),
     src.adapter.chainIdOfDomain(chain.cctp.domain, at),
     src.agent.isPeer(chain.chainId, to.ChainAgent, at),
-    src.agent.getRoute(routeId(local.chainId, chain.chainId), at),
+    src.agent.getRoute(currentRouteId(local, chain.chainId), at),
   ]);
   return ethereumPeerChanges(src.key, dst.key, src.m.contracts, to, { remote, domainChainId, isPeer, route });
 }

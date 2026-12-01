@@ -3,7 +3,7 @@ import { Contract, parseUnits } from 'ethers';
 import { AccountMeta, Connection, PublicKey } from '@solana/web3.js';
 import { Reserve } from '@kamino-finance/klend-sdk/dist/@codegen/klend/accounts/Reserve';
 import { SOLANA } from '../../../deploy/crosschain/native-registry';
-import { routeId } from '../../../deploy/crosschain/registry';
+import { routeId, routeVersion } from '../../../deploy/crosschain/registry';
 import { CHAIN_AGENT } from '../abi';
 import { hubOf, loadChains, signerFor } from '../config';
 import { sendWithGasMargin } from '../util';
@@ -110,7 +110,7 @@ async function main() {
     const amount = parseUnits(first, 6),
       minimum = parseUnits(second ?? first, 6);
     const params = [
-      routeId(hub.chainId, SOLANA.accountingId),
+      routeId(hub.chainId, SOLANA.accountingId, routeVersion(hub.entry, SOLANA.accountingId)),
       amount,
       minimum,
       `0x${Buffer.alloc(32).toString('hex')}`,

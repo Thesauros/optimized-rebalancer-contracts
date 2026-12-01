@@ -16,7 +16,7 @@
 import fs from 'fs';
 import path from 'path';
 import { ethers } from 'hardhat';
-import { HUB_PARAMS, NETWORKS, PROFILE, fullNetworks, identities, routeId, strategyProviders } from './registry';
+import { HUB_PARAMS, NETWORKS, PROFILE, currentRouteId, fullNetworks, identities, strategyProviders, trustsPeer } from './registry';
 import { EXECUTOR_ROLE, GUARDIAN_ROLE, NAV_UPDATER_ROLE, banner, currentEntry, manifestRoot, peers, requireManifest } from './lib';
 
 interface Call {
@@ -48,6 +48,13 @@ async function main() {
       console.log(`  - ${peerKey}: no manifest yet, skipped`);
       continue;
     }
+    if (!trustsPeer(entry, peer)) {
+      // CFG-9: spokes do not trust each other; plan the removal of a leftover peer
+      if (await agent.isPeer(peer.chainId, pm.contracts.ChainAgent)) {
+        tl(c.ChainAgent, 'setPeer(uint64,address,bool)', [peer.chainId, pm.contracts.ChainAgent, false], `remove spoke peer ${peerKey} (CFG-9)`);
+      }
+      continue;
+    }
     const remote = await adapter.remotes(peer.chainId);
     if (!remote.set || remote.adapter.toLowerCase() !== pm.contracts.CctpV2Adapter.toLowerCase() || Number(remote.domain) !== peer.cctp.domain) {
       tl(c.CctpV2Adapter, 'setRemote(uint64,uint32,address)', [peer.chainId, peer.cctp.domain, pm.contracts.CctpV2Adapter], `adapter remote ${peerKey}`);
@@ -57,7 +64,7 @@ async function main() {
     }
     const limits = entry.routes[peer.chainId.toString()];
     if (!limits) continue;
-    const rid = routeId(entry.chainId, peer.chainId);
+    const rid = currentRouteId(entry, peer.chainId);
     const route = await agent.getRoute(rid);
     if (route.adapter === ethers.ZeroAddress) {
       tl(
@@ -66,6 +73,9 @@ async function main() {
         [rid, c.CctpV2Adapter, peer.chainId, pm.contracts.ChainAgent, limits.maxFeeBps, limits.maxPerTransfer, limits.capacity, limits.refillPerSecond],
         `route ${key}->${peerKey}`,
       );
+    } else if (route.adapter.toLowerCase() !== c.CctpV2Adapter.toLowerCase() || route.dstAgent.toLowerCase() !== pm.contracts.ChainAgent.toLowerCase()) {
+      // endpoints are permanent: a replaced adapter or agent needs the next route version
+      throw new Error(`route ${key}->${peerKey} (${rid}) exists with different endpoints; bump routeVersions in the registry`);
     } else if (
       route.maxPerTransfer !== limits.maxPerTransfer ||
       route.capacity !== limits.capacity ||
