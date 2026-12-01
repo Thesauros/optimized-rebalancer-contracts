@@ -99,6 +99,64 @@ export function retireStrategyInstruction(
   });
 }
 
+/** AUDIT-SOL-3 (D1): the guardian or governance marks a strategy unreadable
+ * (`unreadable = true`); only governance may clear the mark. */
+export function setUnreadableInstruction(
+  program: PublicKey,
+  agent: PublicKey,
+  authority: PublicKey,
+  index: number,
+  unreadable: boolean,
+): TransactionInstruction {
+  if (!Number.isInteger(index) || index < 0 || index > 7) throw new Error('invalid strategy index');
+  return new TransactionInstruction({
+    programId: program,
+    keys: [meta(agent, true), meta(authority, false, true)],
+    data: Buffer.concat([discriminator('global:set_unreadable'), Buffer.from([index, unreadable ? 1 : 0])]),
+  });
+}
+
+/** AUDIT-SOL-3, governance-only: rebind a marked strategy's four oracle keys
+ * (pyth, switchboard price, switchboard twap, scope; `KAMINO_PROGRAM` for none)
+ * after Kamino reconfigured the reserve. */
+export function setStrategyOraclesInstruction(
+  program: PublicKey,
+  agent: PublicKey,
+  governance: PublicKey,
+  index: number,
+  oracles: PublicKey[],
+): TransactionInstruction {
+  if (!Number.isInteger(index) || index < 0 || index > 7) throw new Error('invalid strategy index');
+  if (oracles.length !== 4 || oracles.some((k) => k.equals(PublicKey.default))) throw new Error('invalid oracle keys');
+  return new TransactionInstruction({
+    programId: program,
+    keys: [meta(agent, true), meta(governance, false, true)],
+    data: Buffer.concat([
+      discriminator('global:set_strategy_oracles'),
+      Buffer.from([index]),
+      ...oracles.map((k) => k.toBuffer()),
+    ]),
+  });
+}
+
+/** AUDIT-SOL-3, governance-only: retire a marked strategy whatever its custody
+ * holds; the program records the units as written off and NAV values the
+ * strategy at 0 from then on. `collateral` is the strategy's own cToken account. */
+export function writeOffStrategyInstruction(
+  program: PublicKey,
+  agent: PublicKey,
+  collateral: PublicKey,
+  governance: PublicKey,
+  index: number,
+): TransactionInstruction {
+  if (!Number.isInteger(index) || index < 0 || index > 7) throw new Error('invalid strategy index');
+  return new TransactionInstruction({
+    programId: program,
+    keys: [meta(agent, true), meta(collateral), meta(governance, false, true)],
+    data: Buffer.concat([discriminator('global:write_off_strategy'), Buffer.from([index])]),
+  });
+}
+
 export function allocateData(index: number, amount: bigint, minimum: bigint, deposit: boolean): Buffer {
   if (!Number.isInteger(index) || index < 0 || index > 7 || amount <= 0n || minimum <= 0n)
     throw new Error('invalid strategy operation');

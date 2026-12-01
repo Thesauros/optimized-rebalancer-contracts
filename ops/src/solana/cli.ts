@@ -74,10 +74,13 @@ async function main() {
   if (command === 'status') {
     const index = new TransferIndex();
     await spoke.sync(index);
-    // A retired strategy holds nothing and its reserve may be gone; reading it
-    // must not be able to take the status report down.
+    // A retired strategy holds nothing and its reserve may be gone, and a strategy
+    // marked unreadable (AUDIT-SOL-3) may have a dead reserve; reading either must
+    // not be able to take the status report down.
     const positions = await Promise.all(
-      state.strategies.filter((s) => !s.retired).map((s) => strategyAdapter(s).read(spoke.connection, spoke.agent, s)),
+      state.strategies
+        .filter((s) => !s.retired && !s.unreadable)
+        .map((s) => strategyAdapter(s).read(spoke.connection, spoke.agent, s)),
     );
     console.log(
       JSON.stringify(
@@ -149,6 +152,8 @@ async function main() {
       // Retirement is terminal for deposits; exits stay open until the custody
       // is empty. The program enforces both.
       if (deposit && strategy.retired) throw new Error('strategy is retired');
+      // AUDIT-SOL-3: the program refuses any movement through a marked strategy.
+      if (strategy.unreadable) throw new Error('strategy is marked unreadable; governance exit only');
       const position = await adapter.read(spoke.connection, spoke.agent, strategy);
       let amount: bigint, minimum: bigint;
       if (deposit) {

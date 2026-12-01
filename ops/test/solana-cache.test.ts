@@ -89,6 +89,8 @@ function agentBlob(sequence: bigint) {
     key(7).toBuffer(),
     u64(10_000_000n),
     Buffer.from([0]), // strategy not retired
+    Buffer.from([0]), // strategy readable (AUDIT-SOL-3)
+    u64(0n), // nothing written off
   ]);
 }
 

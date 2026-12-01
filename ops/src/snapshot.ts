@@ -717,7 +717,7 @@ async function assemble(chains: Chain[], index: TransferIndex, refs: Map<string,
   const unhealthy: string[] = [];
   let positions: Position[] = [];
   for (const c of chains) positions = positions.concat(await positionsAt(c, refs.get(c.key)!, prevOffers, unhealthy));
-  for (const c of natives) positions = positions.concat(await c.positionsAt(refs.get(c.key)!));
+  for (const c of natives) positions = positions.concat(await c.positionsAt(refs.get(c.key)!, prevOffers, unhealthy));
   const hubBlock = refs.get(hub.key)!;
   const hubFields = await hubFieldsAt(hub, hubBlock);
   const tickId = tickIdOverride ?? BigInt(await accountant.lastTickId()) + 1n;

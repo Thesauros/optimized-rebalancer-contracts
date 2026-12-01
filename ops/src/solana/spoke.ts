@@ -6,7 +6,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { concat, dataSlice, getAddress, getBytes, hexlify, keccak256, toUtf8Bytes, ZeroAddress, zeroPadValue } from 'ethers';
 import { SOLANA, SolanaManifest } from '../../../deploy/crosschain/native-registry';
 import type { NativeSpoke } from '../native';
-import { receiptKey } from '../snapshot';
+import { positionKey, receiptKey } from '../snapshot';
 import type { ChainRef, InFlight, Position, TransferIndex } from '../snapshot';
 import { log } from '../util';
 import {
@@ -56,7 +56,9 @@ function sameCheckpoint(a: NativeCheckpoint, b: NativeCheckpoint): boolean {
       (p, i) =>
         p.reserve.equals(b.positions[i].reserve) &&
         p.units === b.positions[i].units &&
-        p.value === b.positions[i].value,
+        p.value === b.positions[i].value &&
+        // AUDIT-SOL-3: the flag now selects the NAV rule, so it is an amount input too
+        p.observationFailed === b.positions[i].observationFailed,
     ) &&
     a.movement.kind === b.movement.kind &&
     a.movement.transferId === b.movement.transferId &&
@@ -389,7 +391,11 @@ export class SolanaSpoke implements NativeSpoke {
     }
     return hash;
   }
-  async positionsAt(slot: number): Promise<Position[]> {
+  async positionsAt(
+    slot: number,
+    prevOffers: Map<string, bigint> = new Map(),
+    unhealthy: string[] = [],
+  ): Promise<Position[]> {
     const cp = this.checkpointAt(slot),
       holder = aliasOf(this.agent);
     // A cut may roll below a later checkpoint, but cannot price a movement using
@@ -407,17 +413,7 @@ export class SolanaSpoke implements NativeSpoke {
     ];
     for (const p of cp.positions) {
       if (p.units === 0n) continue;
-      // `observationFailed` means the reserve could not be refreshed or valued in that
-      // slot, so `value` is unknown rather than zero. The program tolerates a failed
-      // observation on Receive and Observe so a dead reserve cannot strand an inbound
-      // transfer, but pricing the position at zero here would under-report NAV and let
-      // deposits and redemptions clear against a rate the position does not support.
-      // Fail the whole cut instead: an unpriceable spoke halts NAV rather than misprices it.
-      if (p.observationFailed)
-        throw new Error(
-          `native position ${p.reserve.toBase58()} (sequence ${cp.sequence}, slot ${cp.slot}) has no observation; NAV cannot be determined`,
-        );
-      out.push({
+      const pos: Position = {
         chainId: this.chainId,
         holder,
         strategy: aliasOf(p.reserve),
@@ -425,7 +421,25 @@ export class SolanaSpoke implements NativeSpoke {
         units: p.units,
         valueBid: p.value,
         valueOffer: p.value,
-      });
+      };
+      // AUDIT-SOL-3: the program writes `observationFailed` only for a strategy the
+      // guardian or governance marked unreadable; it made no CPI, so `value` is
+      // unknown, not a price. Apply the EVM unhealthy-strategy rule
+      // (docs/nav-reproduction.md) instead of halting every chain: bid is the
+      // readable bound, 0, and offer is the previous accepted offer of the same
+      // position, so exits are priced safely and entries do not get a discount.
+      // The program records value 0 for such a position; anything else is not a
+      // checkpoint it writes and fails the cut closed.
+      if (p.observationFailed) {
+        if (p.value !== 0n)
+          throw new Error(
+            `native position ${p.reserve.toBase58()} (sequence ${cp.sequence}, slot ${cp.slot}) is flagged unreadable with a value; NAV cannot be determined`,
+          );
+        pos.valueBid = 0n;
+        pos.valueOffer = prevOffers.get(positionKey(pos)) ?? 0n;
+        unhealthy.push(`${this.key}:${p.reserve.toBase58()}`);
+      }
+      out.push(pos);
     }
     return out.filter((p) => p.units !== 0n);
   }

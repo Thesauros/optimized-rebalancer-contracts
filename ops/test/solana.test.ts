@@ -19,7 +19,7 @@ import { address, createNoopSigner } from '@solana/kit';
 import BN from 'bn.js';
 import { SOLANA, SolanaManifest } from '../../deploy/crosschain/native-registry';
 import { NETWORKS } from '../../deploy/crosschain/registry';
-import { aliasOf, checkpointPda, decodeCheckpoint, discriminator, NativeStrategy, u64 } from '../src/solana/codec';
+import { aliasOf, checkpointPda, decodeAgent, decodeCheckpoint, discriminator, NativeStrategy, u64 } from '../src/solana/codec';
 import {
   burnAccounts,
   receiveAccounts,
@@ -29,6 +29,9 @@ import {
   LOADER_PROGRAM,
   programDataAddress,
   retireStrategyInstruction,
+  setStrategyOraclesInstruction,
+  setUnreadableInstruction,
+  writeOffStrategyInstruction,
 } from '../src/solana/instructions';
 import {
   collateralForAssets,
@@ -40,7 +43,7 @@ import {
   valueFromReserve,
 } from '../src/solana/kamino';
 import { SolanaSpoke, validateManifest } from '../src/solana/spoke';
-import { consistentCut, nativeConsistentCut, sortPositions, totals, TransferIndex, Snapshot } from '../src/snapshot';
+import { consistentCut, nativeConsistentCut, positionKey, sortPositions, totals, TransferIndex, Snapshot } from '../src/snapshot';
 import type { NativeSpoke } from '../src/native';
 import { sendNative } from '../src/solana/transactions';
 import { fetchIris } from '../src/cctp';
@@ -57,6 +60,8 @@ const strategy: NativeStrategy = {
   oracles: [KAMINO_PROGRAM, KAMINO_PROGRAM, KAMINO_PROGRAM, key(7)],
   cap: 10_000_000n,
   retired: false,
+  unreadable: false,
+  writtenOff: 0n,
 };
 const program = key(9),
   seed = Buffer.alloc(32, 10),
@@ -85,6 +90,7 @@ function checkpoint(
   kind = 0,
   id = Buffer.alloc(32, 0),
   observationFailed = 0,
+  value = 6_000_000n,
 ) {
   return Buffer.concat([
     discriminator('account:Checkpoint'),
@@ -96,7 +102,7 @@ function checkpoint(
     Buffer.from([1, 0, 0, 0]),
     strategy.reserve.toBuffer(),
     u64(5_000_000n),
-    u64(6_000_000n),
+    u64(value),
     Buffer.from([observationFailed]),
     Buffer.from([kind]),
     id,
@@ -389,23 +395,97 @@ test('native finalized historical NAV reads checkpoints rather than current acco
   assert.equal((await spoke.positionsAt(200))[0].valueBid, 3_000_000n);
   await assert.rejects(() => spoke.referenceAt(1300), /stale/);
 });
-test('native NAV fails closed on a position whose observation failed', async () => {
+test('native NAV values a position flagged unreadable at bid 0 / previous offer and fails closed otherwise', async () => {
   const spoke = new SolanaSpoke({} as Connection, manifest);
-  // The program tolerates a failed reserve observation on Receive and Observe so a dead
-  // reserve cannot strand an inbound transfer, and records value 0 with the flag set.
-  // Zero here means unknown, so pricing it would under-report NAV; the cut must halt.
-  spoke.checkpoints.push(
-    decodeCheckpoint(checkpoint(0n, 100n, 1000n, 1_000_000n, 0, Buffer.alloc(32, 0), 1)),
+  // AUDIT-SOL-3: the program sets `observationFailed` only for a strategy the guardian
+  // or governance marked unreadable, made no CPI for it and recorded value 0. That is
+  // the EVM unhealthy-strategy rule: bid = readable bound (0), offer = the same
+  // position's previous accepted offer, and the cut is not halted.
+  const flagged = (value = 0n) =>
+    decodeCheckpoint(checkpoint(0n, 100n, 1000n, 1_000_000n, 0, Buffer.alloc(32, 0), 1, value));
+  spoke.checkpoints.push(flagged());
+  const pkey = positionKey({ chainId: SOLANA.accountingId, holder: aliasOf(agent), strategy: aliasOf(strategy.reserve), kind: 1 });
+  const unhealthy: string[] = [];
+  const positions = await spoke.positionsAt(100, new Map([[pkey, 6_100_000n]]), unhealthy);
+  assert.equal(positions.length, 2, 'idle and the flagged position');
+  assert.equal(positions[0].valueBid, 1_000_000n);
+  assert.deepEqual(
+    [positions[1].units, positions[1].valueBid, positions[1].valueOffer],
+    [5_000_000n, 0n, 6_100_000n],
   );
-  spoke.blockHashes.set(100, `0x${'11'.repeat(32)}`);
-  await assert.rejects(() => spoke.positionsAt(100), /has no observation; NAV cannot be determined/);
+  assert.deepEqual(unhealthy, [`solana:${strategy.reserve.toBase58()}`]);
+  // no previous accepted offer: offer = max(bid, nothing) = 0
+  const fresh = await spoke.positionsAt(100);
+  assert.deepEqual([fresh[1].valueBid, fresh[1].valueOffer], [0n, 0n]);
+  // the program never writes a value next to the flag: such a checkpoint fails closed
+  spoke.checkpoints.length = 0;
+  spoke.checkpoints.push(flagged(6_000_000n));
+  await assert.rejects(() => spoke.positionsAt(100), /flagged unreadable with a value; NAV cannot be determined/);
 
   // the identical checkpoint with a successful observation prices normally
   spoke.checkpoints.length = 0;
   spoke.checkpoints.push(decodeCheckpoint(checkpoint(0n, 100n, 1000n, 1_000_000n)));
-  const positions = await spoke.positionsAt(100);
-  assert.equal(positions[0].valueBid, 1_000_000n);
-  assert.equal(positions[1].valueBid, 6_000_000n);
+  const healthy: string[] = [];
+  const priced = await spoke.positionsAt(100, new Map([[pkey, 9_000_000n]]), healthy);
+  assert.equal(priced[0].valueBid, 1_000_000n);
+  assert.deepEqual([priced[1].valueBid, priced[1].valueOffer], [6_000_000n, 6_000_000n]);
+  assert.deepEqual(healthy, []);
+});
+test('agent decoder reads the unreadable mark and written-off units after retired', () => {
+  const pk = (n: number) => key(n).toBuffer();
+  const strategyBytes = (unreadable: number, writtenOff: bigint) =>
+    Buffer.concat([Buffer.from([1]), pk(1), pk(2), pk(3), pk(4), pk(5), pk(6), pk(7), pk(7), pk(7), pk(7), u64(10n), Buffer.from([1, unreadable]), u64(writtenOff)]);
+  const data = Buffer.concat([
+    discriminator('account:Agent'),
+    seed,
+    Buffer.from([255]),
+    pk(20), pk(21), pk(22), idle.toBuffer(),
+    Buffer.from([0]),
+    u64(3n),
+    u64(8453n), Buffer.from([6, 0, 0, 0]), Buffer.alloc(32 * 4), u64(1n), u64(1n), u64(0n), Buffer.from([10, 0]),
+    u64(0n), u64(0n),
+    Buffer.from([2, 0, 0, 0]),
+    strategyBytes(1, 0n),
+    strategyBytes(1, 7_000_000n),
+  ]);
+  // lib.rs `agent_account_space_covers_the_maximum_strategy_set_with_retirement`: 364 + 339 per strategy
+  assert.equal(data.length, 364 + 339 * 2);
+  const a = decodeAgent(data);
+  assert.deepEqual(
+    a.strategies.map((s) => [s.retired, s.unreadable, s.writtenOff]),
+    [
+      [true, true, 0n],
+      [true, true, 7_000_000n],
+    ],
+  );
+});
+test('unreadable mark, oracle rebinding and write-off instructions match the program', () => {
+  const authority = key(50);
+  const mark = setUnreadableInstruction(program, agent, authority, 2, true);
+  assert.deepEqual(mark.data, Buffer.concat([discriminator('global:set_unreadable'), Buffer.from([2, 1])]));
+  assert.ok(mark.keys[0].pubkey.equals(agent) && mark.keys[0].isWritable && !mark.keys[0].isSigner);
+  assert.ok(mark.keys[1].pubkey.equals(authority) && mark.keys[1].isSigner && !mark.keys[1].isWritable);
+  assert.deepEqual(setUnreadableInstruction(program, agent, authority, 2, false).data.subarray(8), Buffer.from([2, 0]));
+  const oracles = [key(60), key(61), key(62), KAMINO_PROGRAM];
+  const rebind = setStrategyOraclesInstruction(program, agent, authority, 1, oracles);
+  assert.deepEqual(
+    rebind.data,
+    Buffer.concat([discriminator('global:set_strategy_oracles'), Buffer.from([1]), ...oracles.map((k) => k.toBuffer())]),
+  );
+  assert.throws(() => setStrategyOraclesInstruction(program, agent, authority, 1, oracles.slice(0, 3)), /oracle/);
+  assert.throws(
+    () => setStrategyOraclesInstruction(program, agent, authority, 1, [...oracles.slice(0, 3), PublicKey.default]),
+    /oracle/,
+  );
+  const off = writeOffStrategyInstruction(program, agent, strategy.collateral, authority, 0);
+  assert.deepEqual(off.data, Buffer.concat([discriminator('global:write_off_strategy'), Buffer.from([0])]));
+  assert.ok(off.keys[1].pubkey.equals(strategy.collateral) && !off.keys[1].isSigner && !off.keys[1].isWritable);
+  assert.ok(off.keys[2].pubkey.equals(authority) && off.keys[2].isSigner);
+  for (const bad of [-1, 8, 1.5]) {
+    assert.throws(() => setUnreadableInstruction(program, agent, authority, bad, true), /strategy index/);
+    assert.throws(() => writeOffStrategyInstruction(program, agent, strategy.collateral, authority, bad), /strategy index/);
+    assert.throws(() => setStrategyOraclesInstruction(program, agent, authority, bad, oracles), /strategy index/);
+  }
 });
 test('native write-downs preserve historical cut values and never exceed source principal', async () => {
   const id = Buffer.alloc(32, 55),
