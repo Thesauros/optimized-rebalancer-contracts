@@ -15,9 +15,9 @@
     "GauntletPrimeV2MorphoProvider": "0xf5d2233f63eB5f0e599C1C927880DaDd1c20837e",
     "StrategyImplementation": "0x24949dE018d662CD690f87012500a47E142EC9dB",
     "Strategy": "0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b",
-    "ChainAgentImplementation": "0xB263C5395Cba844843A3abCc99b7Ef0986f0f5Ea",
+    "ChainAgentImplementation": "0xb7252601F1496580Cca22d9c7128342A09a68a0E",
     "ChainAgent": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
-    "CctpV2Adapter": "0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4"
+    "CctpV2Adapter": "0x0B0e399020eD23e7e1C69B86eE617365865F5d85"
   },
   "codehashes": {
     "Timelock": "0xda940a86f89c948b586d044558be6d86b20b8f680866342938727bb0e837e636",
@@ -27,8 +27,8 @@
     "FluidProvider": "0x412b75b81d066f8c31e151157d6d9c69316022793cddcf566871a3b1acbf1afc",
     "GauntletPrimeV2MorphoProvider": "0xcb29604d918f2a1a54c7270f97fc524a660b3e6279d2eee71bbf69d388fdf8b9",
     "StrategyImplementation": "0x6a9f9388ac5290c7a04b2415178eed2c197d1f11079913870b167765a229026b",
-    "ChainAgentImplementation": "0xe55493176a611f9137ce67c128b581a60c6f868b0d9ef55c116ecad1e5d7b50f",
-    "CctpV2Adapter": "0xfee400a2fbfbe14fd42a2e8484556b0febcc5e6ecf03b5c733ba5382c942fdd5",
+    "ChainAgentImplementation": "0x74e4415a4689548fdfcea4dc9048fa7c3e2830eb3674501c7ccf51bd7948dfea",
+    "CctpV2Adapter": "0x12b2f7b6cfdc0673e9d49d04d090d56a522c74cd62946fb3b2018f87f9b514af",
     "Strategy#proxy": "0x9bd3085012574602985172195eec5b900563885a794104ec8036344e5f14e9df",
     "ChainAgent#proxy": "0xea0234d0d4fbabfbda43453ab3395dfa3e66d1d24df0e18ba87ef948bba0d18f"
   },
@@ -41,8 +41,116 @@
     "GauntletPrimeV2MorphoProvider": "0x6fb5ea16abd26e8736d8a7ae7a0556df43062b1cce2c3dc77f7cfc39fa7bd3c3",
     "StrategyImplementation": "0x2f7b63106ae96828161167795d7068789b448ad69e68ba513730929f495f764f",
     "Strategy": "0x47d1ddb10f2056c9897b19912de561d6780e9dc7c021e8daeb646d582dc57666",
-    "ChainAgentImplementation": "0xba9821207b1b759b834519616e3f2848466f8405eac06778fae5280559bb5aca",
+    "ChainAgentImplementation": "0x9985c98150c60df1870a3d211d4b411a195cd45b97a09ec723b2b656b1a0ec00",
     "ChainAgent": "0x5f7b99169503659abbb4eaaac55c625e5245b40dc63364c20bd3612b8ef0895c",
-    "CctpV2Adapter": "0x745b7b02bd5aa8503bc3351e66ded8f618b82e373a26be1e217bd5a97b685ba2"
-  }
+    "CctpV2Adapter": "0x57c27839b7ffe29ce450b2d94cb3c7bb589f5cf4ad98b474fe6e2caa655ef64f"
+  },
+  "deploymentHistory": [
+    {
+      "contract": "CctpV2Adapter+ChainAgentImplementation",
+      "operation": "C-01 adapter replacement (audit 2026-12-01, WP3)",
+      "plan": "deployments/plans/crosschain-c01-adapter-replacement-2026-12-01T20-05-04-728Z",
+      "runbook": "changes/crosschain-c01-adapter-replacement/runbook.md",
+      "timelock": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "sender": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "previous": {
+        "CctpV2Adapter": {
+          "address": "0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4",
+          "codehash": "0xfee400a2fbfbe14fd42a2e8484556b0febcc5e6ecf03b5c733ba5382c942fdd5",
+          "tx": "0x745b7b02bd5aa8503bc3351e66ded8f618b82e373a26be1e217bd5a97b685ba2"
+        },
+        "ChainAgentImplementation": {
+          "address": "0xB263C5395Cba844843A3abCc99b7Ef0986f0f5Ea",
+          "codehash": "0xe55493176a611f9137ce67c128b581a60c6f868b0d9ef55c116ecad1e5d7b50f",
+          "tx": "0xba9821207b1b759b834519616e3f2848466f8405eac06778fae5280559bb5aca"
+        }
+      },
+      "v1RouteDisableTxs": [
+        "0x520f49db96a755800c52f37e50aee0aebb2a9a380311c226dd6832cbb3015ff6"
+      ],
+      "implementationDeployTx": "0x9985c98150c60df1870a3d211d4b411a195cd45b97a09ec723b2b656b1a0ec00",
+      "upgradeTx": "0x9ac97da5fd2bb5ff444d1a0d7c0688d1c1013e7696706bb9cd3743f968175d56",
+      "upgradeBlock": 26537539,
+      "upgradeTimestamp": "2026-12-01T20:05:35Z",
+      "oldAdapterDisableTx": "0x96102f6b944de6a138d82a230252eeed8c28de4f0f463d529d5a9c1085c3d373",
+      "adapterDeployTx": "0x57c27839b7ffe29ce450b2d94cb3c7bb589f5cf4ad98b474fe6e2caa655ef64f",
+      "adapterSetupTxs": [
+        "0x6d5030ce2e1166cc35f1492e712bcac4e90295f976bd399c04bff58fe4ef4411",
+        "0x8d5bc0f143c6afccc8761e1d9cbde77fd722bfc0295b96848eeddc86897d55f6"
+      ],
+      "timelockOperations": [
+        {
+          "description": "stop trusting the old adapter 0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4",
+          "target": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+          "signature": "setAdapter(address,bool)",
+          "args": [
+            "0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4",
+            "false"
+          ],
+          "operationId": "0xe9ab67724b5a3583cc57f87fa52d833fff717a2885d38b46e22240c8f1eb03a5",
+          "eta": 1796245487,
+          "queueTx": "0x8892be50ae796df38a9244c84dcb926d417b77617a928f9263a30e77eed0a169",
+          "queueBlock": 26537546,
+          "executionTx": "0x6b533b609f4b4da2eb4af1c3832a32ecd9a2f23057c088efffdc8dba5871462d",
+          "executionBlock": 26545047
+        },
+        {
+          "description": "trust the new adapter 0x0B0e399020eD23e7e1C69B86eE617365865F5d85",
+          "target": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+          "signature": "setAdapter(address,bool)",
+          "args": [
+            "0x0B0e399020eD23e7e1C69B86eE617365865F5d85",
+            "true"
+          ],
+          "operationId": "0x3a551f20c83cf230121334cdf131cedf72603d2cef77adce3981d46937081e00",
+          "eta": 1796245487,
+          "queueTx": "0x8a35e6801ecc41cc30587a16ae00268e1115ca8dfcaee9f63abeb54c16891615",
+          "queueBlock": 26537547,
+          "executionTx": "0xb504b6073ba5b881c8a92332339cac3ae868ace789f75881aa2a0e15dc353ff5",
+          "executionBlock": 26545048
+        },
+        {
+          "description": "route mainnet -> base v2 0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab through the new adapter, stand limits",
+          "target": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+          "signature": "addRoute(bytes32,address,uint64,address,uint16,uint128,uint128,uint128)",
+          "args": [
+            "0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab",
+            "0x0B0e399020eD23e7e1C69B86eE617365865F5d85",
+            "8453",
+            "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+            "10",
+            "100000000",
+            "200000000",
+            "2314"
+          ],
+          "operationId": "0x19b80114a69a0724ad8d6a769e8db3cc807296cbd686007845943edb3af67c2e",
+          "eta": 1796245487,
+          "queueTx": "0x90fa63d3428ae75aeb216d588e7c84739535f361170c5c89de2036195aa27b42",
+          "queueBlock": 26537548,
+          "executionTx": "0x173c438384d5d520d5cde32a31c7ce106e0641460d4376ede7547f6a71b17f55",
+          "executionBlock": 26545049
+        },
+        {
+          "description": "remove spoke <-> spoke peer arbitrum 0x10DaB1A9BB794A53849D295fF08768345888Ddd9 (CFG-9, D2)",
+          "target": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+          "signature": "setPeer(uint64,address,bool)",
+          "args": [
+            "42161",
+            "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+            "false"
+          ],
+          "operationId": "0x20ccc506b6f479e438cda0fdb4b6860c3003bd083ec67282448a0abae3a6aaae",
+          "eta": 1796245487,
+          "queueTx": "0x262cb4b33a82aae8c67182ba673ca7a73a03adc21d672eb5e502269815d7626e",
+          "queueBlock": 26537549,
+          "executionTx": "0x26876251851e4e28a584f35658d3c84034392911e1e96bd607c4d3dfc9017e4d",
+          "executionBlock": 26545050
+        }
+      ],
+      "executionTimestamp": "2026-12-02T21:13:11Z",
+      "routeVersions": {
+        "8453": 2
+      }
+    }
+  ]
 }

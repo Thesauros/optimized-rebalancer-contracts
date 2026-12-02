@@ -153,6 +153,7 @@ const ALL_NETWORKS: Record<string, NetworkEntry> = {
       },
     },
     routes: { '1': DEFAULT_ROUTE, '42161': DEFAULT_ROUTE, '143': DEFAULT_ROUTE },
+    routeVersions: { '1': 2, '42161': 2 },
     confirmations: 10,
   },
   arbitrum: {
@@ -193,6 +194,7 @@ const ALL_NETWORKS: Record<string, NetworkEntry> = {
       },
     },
     routes: { '8453': DEFAULT_ROUTE },
+    routeVersions: { '8453': 2 },
     confirmations: 20,
   },
   mainnet: {
@@ -252,6 +254,7 @@ const ALL_NETWORKS: Record<string, NetworkEntry> = {
       },
     },
     routes: { '8453': DEFAULT_ROUTE },
+    routeVersions: { '8453': 2 },
     // 12 blocks x 12 s = 2.4 min behind the head, for ordinary short reorgs.
     // Bridged funds do not depend on it: CCTP attests a burn only after
     // Ethereum finality (64 blocks).
