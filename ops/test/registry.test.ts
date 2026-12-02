@@ -202,7 +202,8 @@ test('tools read the registry route version; a missing version is v1', () => {
   }
   const bumped = { ...NETWORKS.arbitrum, routeVersions: { '8453': 2 } };
   assert.equal(currentRouteId(bumped, 8453n), routeId(42161n, 8453n, 2));
-  assert.equal(currentRouteId(NETWORKS.arbitrum, 8453n), routeId(42161n, 8453n, 1));
+  const unversioned = { ...NETWORKS.arbitrum, routeVersions: undefined };
+  assert.equal(currentRouteId(unversioned, 8453n), routeId(42161n, 8453n, 1));
 });
 
 test('only hub <-> spoke pairs trust each other (CFG-9)', () => {

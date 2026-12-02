@@ -231,6 +231,7 @@ test('route checks read the registry route version (C-01 replacement routes)', a
   const bumped = { ...runtime, arbitrum: { ...runtime.arbitrum, routeVersions: { '8453': 2 } } };
   const ok = await checkDeployment(chain(v2), 'arbitrum', manifests.arbitrum, manifests, ids, bumped, 'monitor');
   assert.ok(ok.some((r) => r.label === 'route arbitrum->base' && r.ok));
-  const stale = await checkDeployment(chain(v2), 'arbitrum', manifests.arbitrum, manifests, ids, runtime, 'monitor');
+  const unversioned = { ...runtime, arbitrum: { ...runtime.arbitrum, routeVersions: undefined } };
+  const stale = await checkDeployment(chain(v2), 'arbitrum', manifests.arbitrum, manifests, ids, unversioned, 'monitor');
   assert.ok(stale.some((r) => r.label === 'route arbitrum->base' && !r.ok), 'v1 id no longer satisfies a v2 registry');
 });
