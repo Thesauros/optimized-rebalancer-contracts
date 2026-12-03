@@ -1,0 +1,20 @@
+# OPS-1 rollout override for the live stand stack (compose project "ops").
+#
+# The live ops/docker-compose.yml on the server pins the previous image by ID
+# (sha256:068a7eaf...) for preflight, operators and monitor, so CROSSCHAIN_OPS_IMAGE
+# has no effect there. This override swaps only those three images and changes
+# nothing else (env files, volume, ports, profiles stay as in the live file).
+# Rollback = run the same `up` without this file. See ROLLOUT.md.
+#
+# pull_policy never: the image exists only locally; never resolve this name on a
+# registry.
+services:
+  preflight:
+    image: thesauros/crosschain-ops:0e40b3f61b85160001823370eb03e0780f77b42b
+    pull_policy: never
+  operators:
+    image: thesauros/crosschain-ops:0e40b3f61b85160001823370eb03e0780f77b42b
+    pull_policy: never
+  monitor:
+    image: thesauros/crosschain-ops:0e40b3f61b85160001823370eb03e0780f77b42b
+    pull_policy: never

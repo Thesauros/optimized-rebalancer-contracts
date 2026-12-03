@@ -1,0 +1,22 @@
+2026-12-01T16:43:09Z
+index copy sha256=6150787c43f7a5516ec37e98eb147f9fb57909e7c87a1f6ef1d6998402579403 sent=3 received=3 scanned={"base":64762346,"arbitrum":529205319,"mainnet":26536487}
+legacy (id-keyed, no srcChainId) receipts in the copy: 3
+runtime networks: base(8453) agent=0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83, arbitrum(42161) agent=0x10DaB1A9BB794A53849D295fF08768345888Ddd9, mainnet(1) agent=0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4
+PASS 1a fingerprint of the copy equals this release's deployment fingerprint {"file":"0x9f84893b6b50b1989fff9f7621ae59e808f2717cb46b746c880d3fad246322c7","release":"0x9f84893b6b50b1989fff9f7621ae59e808f2717cb46b746c880d3fad246322c7"}
+PASS 1b load() kept every send {"loaded":3}
+PASS 1c load() kept every receipt {"loaded":3}
+PASS 1d every receipt re-keyed per (transferId, chain) ["0x548fd5758f8535d1c8375921b5813b201d68fc065f5e94d4a984266871a938d3@arbitrum","0x8ce6064a70e70bd9b81a034d781fed0ff525afa3959fbef9b6b7cfb80b4c2856@base","0x3c428ce0b5a2441b16a82d69014ea68bf1c4c36fdaa7b089baa71759426ca515@base"]
+scan marks after load (rewound by INDEX_REWIND_BLOCKS): {"base":64757346,"arbitrum":529200319,"mainnet":26531487}
+PASS 2a unmatchedReceipts(routes) empty right after load []
+deliveries after load: 3/3
+hub TickAccountant: lastTickId=1049 lastAcceptedTickId=1049
+PASS 4 buildSnapshot completed {"seconds":367,"tickId":"1050","referenceTime":"1796143731","refs":{"base":64766778,"arbitrum":529208543,"mainnet":26536549},"positions":1,"inFlight":[],"hubCash":"1","pendingDeposits":"0","liabilities":"0","totalShares":"1000001","totals":{"navBid":"1004827","navOffer":"1004827","inFlight":"0","overdueInFlight":"0","grossBid":"1004825995174004825","grossOffer":"1004825995174004825"},"unhealthy":[]}
+PASS 2b unmatchedReceipts(routes) empty after catching up to the heads []
+index after catch-up: sent=3 received=3 deliveries=3 legacyReceipts=3
+PASS 3 findPhantomReceipts() empty []
+PASS 5 verifyTick(1049) reproduced []
+PASS copy unchanged by the run (read-only index)
+migrated state written to /out/transfer-index.migrated.json
+OPSFIX PREFLIGHT PASSED
+exit=0
+2026-12-01T16:49:42Z
