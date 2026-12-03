@@ -1,0 +1,248 @@
+{
+  "change": "governance-clear-7702-20261201",
+  "finding": "CFG-1",
+  "generatedAt": "2026-12-01T16:40:56Z",
+  "tools": {
+    "cast": "cast Version: 1.10.1",
+    "anvil": "anvil Version: 1.10.1"
+  },
+  "fork": {
+    "chain": "base",
+    "chainId": 8453,
+    "block": 64764327,
+    "nodes": {
+      "8600": {
+        "hardFork": "Prague",
+        "network": "base"
+      },
+      "8601": {
+        "hardFork": "Denim",
+        "network": "base"
+      }
+    }
+  },
+  "live": {
+    "governance": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+    "code": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+    "designatorTarget": "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b",
+    "nonce": 4712
+  },
+  "testAccount": {
+    "address": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "note": "anvil default account #1; given the live designator and live nonce via anvil_setCode/anvil_setNonce"
+  },
+  "scenarios": [
+    {
+      "name": "S1 negative: sign-auth WITHOUT --self-broadcast (auth nonce = current nonce), self-sent",
+      "node": "8600 prague",
+      "expect": "tx succeeds but authorization is skipped, designator stays",
+      "before": {
+        "code": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+        "codehash": "0xb09ef517c48d2bf6eed05457ff56871b2596e3fc904fc6e9795882a870c2e993",
+        "nonce": 4712
+      },
+      "signedAuth": {
+        "chainId": 8453,
+        "address": "0x0000000000000000000000000000000000000000",
+        "nonce": 4712
+      },
+      "tx": {
+        "hash": "0x69ae8ac8d69eb8ceddf3ac2580065abab2836a5db1406b70593a1a869d8583b4",
+        "type": "0x4",
+        "from": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "txNonce": 4712,
+        "authorizationList": [
+          {
+            "chainId": "0x2105",
+            "address": "0x0000000000000000000000000000000000000000",
+            "nonce": "0x1268",
+            "yParity": "0x1"
+          }
+        ],
+        "authNonce": 4712,
+        "authChainId": 8453,
+        "status": "0x1",
+        "gasUsed": "0xb3e7"
+      },
+      "after": {
+        "code": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+        "codehash": "0xb09ef517c48d2bf6eed05457ff56871b2596e3fc904fc6e9795882a870c2e993",
+        "nonce": 4713
+      },
+      "pass": true
+    },
+    {
+      "name": "S2 runbook primary: cast send $GOV --auth 0x0 (cast signs the auth itself)",
+      "node": "8600 prague",
+      "expect": "code == 0x, codehash == empty, auth nonce == tx nonce + 1, account nonce +2",
+      "before": {
+        "code": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+        "codehash": "0xb09ef517c48d2bf6eed05457ff56871b2596e3fc904fc6e9795882a870c2e993",
+        "nonce": 4712
+      },
+      "tx": {
+        "hash": "0x474cd11c40ef84d9decca8624c3b2fa93e63eceb3e52744f7e3d1635eb6f4ada",
+        "type": "0x4",
+        "from": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "txNonce": 4712,
+        "authorizationList": [
+          {
+            "chainId": "0x2105",
+            "address": "0x0000000000000000000000000000000000000000",
+            "nonce": "0x1269",
+            "yParity": "0x1"
+          }
+        ],
+        "authNonce": 4713,
+        "authChainId": 8453,
+        "status": "0x1",
+        "gasUsed": "0x8fc0"
+      },
+      "after": {
+        "code": "0x",
+        "codehash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+        "nonce": 4714
+      },
+      "pass": true
+    },
+    {
+      "name": "S3 runbook alternative: cast wallet sign-auth 0x0 --self-broadcast, then cast send --auth <signed>",
+      "node": "8600 prague",
+      "expect": "code == 0x; signed auth nonce == nonce before + 1",
+      "before": {
+        "code": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+        "codehash": "0xb09ef517c48d2bf6eed05457ff56871b2596e3fc904fc6e9795882a870c2e993",
+        "nonce": 4712
+      },
+      "signedAuth": {
+        "chainId": 8453,
+        "address": "0x0000000000000000000000000000000000000000",
+        "nonce": 4713
+      },
+      "tx": {
+        "hash": "0xec51a58f63194258b507c2f9c46bb667215337de7684d6987b3a58d15f13707f",
+        "type": "0x4",
+        "from": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "txNonce": 4712,
+        "authorizationList": [
+          {
+            "chainId": "0x2105",
+            "address": "0x0000000000000000000000000000000000000000",
+            "nonce": "0x1269",
+            "yParity": "0x1"
+          }
+        ],
+        "authNonce": 4713,
+        "authChainId": 8453,
+        "status": "0x1",
+        "gasUsed": "0x8fc0"
+      },
+      "after": {
+        "code": "0x",
+        "codehash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+        "nonce": 4714
+      },
+      "pass": true
+    },
+    {
+      "name": "S4 negative: two-step with an intervening tx from the same key",
+      "node": "8600 prague",
+      "expect": "tx succeeds but authorization is stale and skipped, designator stays (silent failure)",
+      "before": {
+        "code": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+        "codehash": "0xb09ef517c48d2bf6eed05457ff56871b2596e3fc904fc6e9795882a870c2e993",
+        "nonce": 4712
+      },
+      "signedAuth": {
+        "chainId": 8453,
+        "address": "0x0000000000000000000000000000000000000000",
+        "nonce": 4713
+      },
+      "tx": {
+        "hash": "0x93f2154b47487ddc88541435325cd8ee501d6bc82666c635689f0ebd435a43b3",
+        "type": "0x4",
+        "from": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "txNonce": 4713,
+        "authorizationList": [
+          {
+            "chainId": "0x2105",
+            "address": "0x0000000000000000000000000000000000000000",
+            "nonce": "0x1269",
+            "yParity": "0x1"
+          }
+        ],
+        "authNonce": 4713,
+        "authChainId": 8453,
+        "status": "0x1",
+        "gasUsed": "0xb3e7"
+      },
+      "after": {
+        "code": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+        "codehash": "0xb09ef517c48d2bf6eed05457ff56871b2596e3fc904fc6e9795882a870c2e993",
+        "nonce": 4714
+      },
+      "pass": true
+    },
+    {
+      "name": "S5 runbook primary on --network base (latest OP hardfork)",
+      "node": "8601 base",
+      "expect": "code == 0x",
+      "before": {
+        "code": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+        "codehash": "0xb09ef517c48d2bf6eed05457ff56871b2596e3fc904fc6e9795882a870c2e993",
+        "nonce": 4712
+      },
+      "tx": {
+        "hash": "0x1d08fe65c1a9075f66009bb1fdc42fa982f5a50dbab8b6b060283f3659c68a18",
+        "type": "0x4",
+        "from": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "to": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+        "txNonce": 4712,
+        "authorizationList": [
+          {
+            "chainId": "0x2105",
+            "address": "0x0000000000000000000000000000000000000000",
+            "nonce": "0x1269",
+            "yParity": "0x1"
+          }
+        ],
+        "authNonce": 4713,
+        "authChainId": 8453,
+        "status": "0x1",
+        "gasUsed": "0x8fc0"
+      },
+      "after": {
+        "code": "0x",
+        "codehash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+        "nonce": 4714
+      },
+      "pass": true
+    },
+    {
+      "name": "S6 scripts/check-governance-code.ts on the account cleared in S5",
+      "node": "8601 base",
+      "result": {
+        "address": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "ok": true,
+        "results": [
+          {
+            "network": "base",
+            "chainId": 8453,
+            "block": 64764328,
+            "rpc": "BASE_RPC_URL",
+            "code": "0x",
+            "delegatedTo": null,
+            "nonce": 4714,
+            "ok": true
+          }
+        ]
+      },
+      "pass": true
+    }
+  ],
+  "allPass": true
+}

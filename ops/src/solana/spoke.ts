@@ -3,9 +3,10 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { Connection, PublicKey } from '@solana/web3.js';
-import { getBytes, hexlify, ZeroAddress, zeroPadValue } from 'ethers';
+import { concat, dataSlice, getAddress, getBytes, hexlify, keccak256, toUtf8Bytes, ZeroAddress, zeroPadValue } from 'ethers';
 import { SOLANA, SolanaManifest } from '../../../deploy/crosschain/native-registry';
 import type { NativeSpoke } from '../native';
+import { receiptKey } from '../snapshot';
 import type { ChainRef, InFlight, Position, TransferIndex } from '../snapshot';
 import { log } from '../util';
 import {
@@ -123,6 +124,11 @@ export class SolanaSpoke implements NativeSpoke {
       manifest.localValidator ? manifest.genesisHash : SOLANA.genesisHash
     }`;
   }
+  /** `CctpSolanaAdapter.accountingAlias(agent)`: the source the hub books our sends under. */
+  get accountingAlias(): string {
+    const hash = keccak256(concat([toUtf8Bytes('thesauros.solana.identity.v1:'), this.agent.toBytes()]));
+    return getAddress(dataSlice(hash, 12));
+  }
   static fromEnvironment(): SolanaSpoke {
     const file = process.env.CROSSCHAIN_SOLANA_MANIFEST;
     if (!file) throw new Error('CROSSCHAIN_SOLANA_MANIFEST is not set');
@@ -220,7 +226,8 @@ export class SolanaSpoke implements NativeSpoke {
       const txHash = m.kind === 1 ? cached || (await this.sourceTransaction(cp)) : '';
       const event = { transferId: m.transferId, chainKey: this.key, block: cp.slot, txHash, amount: m.amount };
       if (m.kind === 1) index.sent.set(m.transferId, { ...event, dstChainId: m.peerChain, minReceive: m.minimum });
-      else index.received.set(m.transferId, event);
+      // the program accepts a receipt only from its route's hub agent (`validate_message`)
+      else index.received.set(receiptKey(m.transferId, this.key), { ...event, srcChainId: m.peerChain, srcAgent: this.manifest.hubAgent });
     }
   }
   private async sourceTransaction(cp: NativeCheckpoint): Promise<string> {

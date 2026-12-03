@@ -35,7 +35,8 @@ import { Contract, ContractTransactionResponse, Interface, NonceManager, Wallet,
 import { CHAIN_AGENT, EPOCH_VAULT, ERC20, STRATEGY, TICK_ACCOUNTANT } from './abi';
 import { sendWithGasMargin } from './util';
 import { Chain, hubOf, loadChains } from './config';
-import { openTransferIndex } from './snapshot';
+import { openTransferIndex, routesOf } from './snapshot';
+import { loadNativeSpokes } from './native';
 import { strategyShareValue } from './strategy-value';
 import { routeId } from '../../deploy/crosschain/registry';
 
@@ -179,8 +180,12 @@ async function transfers(chains: Chain[]) {
   await index.sync(chains);
   const byId = new Map(chains.map((c) => [c.chainId, c.key]));
   if (index.sent.size === 0) console.log('no transfers');
+  const deliveries = index.deliveries(routesOf(chains, loadNativeSpokes()));
+  for (const r of index.unmatchedReceipts(routesOf(chains, loadNativeSpokes()))) {
+    console.log(`STRAY ${r.transferId.slice(0, 10)}… on ${r.chainKey}: ${usd(r.amount)} USDC from ${r.srcChainId ?? '?'} matches no BridgeOut (forged or misrouted)`);
+  }
   for (const [tid, s] of index.sent) {
-    const r = index.received.get(tid);
+    const r = deliveries.get(tid);
     console.log(
       `${tid.slice(0, 10)}… ${s.chainKey} -> ${byId.get(s.dstChainId) ?? s.dstChainId}: ${usd(s.amount)} USDC (min ${usd(s.minReceive)}), ` +
         `sent block ${s.block}, ${r ? `DELIVERED ${usd(r.amount)} at block ${r.block}` : 'IN FLIGHT'}`,

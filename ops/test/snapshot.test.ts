@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { AbiCoder, keccak256, zeroPadValue, toBeHex } from 'ethers';
-import { Snapshot, TransferIndex, chainBindings, fingerprintOf, openTransferIndex, consistentCut, hashSnapshot, sortPositions, totals } from '../src/snapshot';
+import { Snapshot, TransferIndex, chainBindings, fingerprintOf, openTransferIndex, consistentCut, hashSnapshot, receiptKey, sortPositions, totals } from '../src/snapshot';
 import { transferIdOf, sourceDomainOf } from '../src/cctp';
 
 const b32 = (n: number) => zeroPadValue(toBeHex(n), 32);
@@ -107,14 +107,16 @@ test('transfer index persists across restarts and rejects state from another dep
   const file = path.join(mkdtempSync(path.join(tmpdir(), 'transfer-index-')), 'index.json');
   const a = new TransferIndex(file, 'fp-1');
   a.sent.set('0x01', { transferId: '0x01', chainKey: 'base', block: 120, txHash: '0xaa', amount: 5n, dstChainId: 42161n, minReceive: 4n });
-  a.received.set('0x01', { transferId: '0x01', chainKey: 'arbitrum', block: 55, txHash: '0xbb', amount: 4n });
+  a.received.set(receiptKey('0x01', 'arbitrum'), { transferId: '0x01', chainKey: 'arbitrum', block: 55, txHash: '0xbb', amount: 4n, srcChainId: 8453n, srcAgent: '0x00000000000000000000000000000000000000a1' });
   await a.save();
 
   const b = new TransferIndex(file, 'fp-1');
   await b.load();
   assert.equal(b.sent.get('0x01')?.amount, 5n, 'bigint survives the round trip');
   assert.equal(b.sent.get('0x01')?.dstChainId, 42161n);
-  assert.equal(b.received.get('0x01')?.block, 55);
+  // AUDIT-OPS-1: receipts are keyed per chain and keep their source
+  assert.equal(b.received.get(receiptKey('0x01', 'arbitrum'))?.block, 55);
+  assert.equal(b.received.get(receiptKey('0x01', 'arbitrum'))?.srcChainId, 8453n);
 
   const c = new TransferIndex(file, 'fp-other');
   await c.load();

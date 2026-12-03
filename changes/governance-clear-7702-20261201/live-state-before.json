@@ -1,0 +1,73 @@
+{
+  "change": "governance-clear-7702-20261201",
+  "finding": "CFG-1",
+  "kind": "live read-only state BEFORE owner execution",
+  "generatedAt": "2026-12-01T16:41:38Z",
+  "tool": "cast Version: 1.10.1",
+  "command": "node --require ts-node/register/transpile-only scripts/check-governance-code.ts --json",
+  "governance": {
+    "address": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+    "ok": false,
+    "results": [
+      {
+        "network": "arbitrum",
+        "chainId": 42161,
+        "block": 529206973,
+        "rpc": "ARBITRUM_RPC_URL",
+        "code": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+        "delegatedTo": "0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B",
+        "nonce": 671,
+        "ok": false
+      },
+      {
+        "network": "base",
+        "chainId": 8453,
+        "block": 64764593,
+        "rpc": "BASE_RPC_URL",
+        "code": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+        "delegatedTo": "0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B",
+        "nonce": 4712,
+        "ok": false
+      },
+      {
+        "network": "mainnet",
+        "chainId": 1,
+        "block": 26536524,
+        "rpc": "ETHEREUM_RPC_URL",
+        "code": "0x",
+        "delegatedTo": null,
+        "nonce": 66,
+        "ok": true
+      }
+    ]
+  },
+  "designatorTarget": {
+    "address": "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b",
+    "perChain": [
+      {
+        "rpc": "BASE_RPC_URL",
+        "eip712Name": "EIP7702StatelessDeleGator",
+        "eip712Version": "1",
+        "delegationManager": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+        "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+        "runtimeCodeKeccak": "0x6af675ac126c441bec5d5013da3331a52e7465fc0d5a662a8708a9f33ce497ba"
+      },
+      {
+        "rpc": "ARBITRUM_RPC_URL",
+        "eip712Name": "EIP7702StatelessDeleGator",
+        "eip712Version": "1",
+        "delegationManager": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+        "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+        "runtimeCodeKeccak": "0xa6603bc6f9f203be551ce8fcfe13b7802e3b6574828780b4c4fe05d1768d17de"
+      },
+      {
+        "rpc": "ETHEREUM_RPC_URL",
+        "eip712Name": "EIP7702StatelessDeleGator",
+        "eip712Version": "1",
+        "delegationManager": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+        "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+        "runtimeCodeKeccak": "0x0b77e469f5603ed1e9ff0e7ee56238b61a8cf7cb3185b33e53e2eeaad50109ab"
+      }
+    ]
+  }
+}

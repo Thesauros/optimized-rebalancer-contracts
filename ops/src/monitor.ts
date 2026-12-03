@@ -20,7 +20,8 @@ import path from 'node:path';
 import { CHAIN_AGENT, EPOCH_VAULT, ERC20, PROVIDER, STRATEGY, TICK_ACCOUNTANT, TIMELOCK } from './abi';
 import { Chain, envNumber, hubOf, identities, loadChains } from './config';
 import { checkDeployment } from './checks/deployment';
-import { TRANSFER_INDEX_FILE, TransferIndex, openTransferIndex, verifyTick } from './snapshot';
+import { TRANSFER_INDEX_FILE, TransferIndex, openTransferIndex, routesOf, verifyTick } from './snapshot';
+import { loadNativeSpokes } from './native';
 import { readableTotalAssets, strategyShareValue } from './strategy-value';
 import { routeId } from '../../deploy/crosschain/registry';
 import { EventCache, log, loop, serveStatus, telegram } from './util';
@@ -174,13 +175,44 @@ export async function runChecks(chains: Chain[], index: TransferIndex, verified:
   let inFlightTotal = 0n;
   let oldest = 0;
   const maxTransit = Number(cfg.maxTransit);
+  // AUDIT-OPS-1: a transfer is delivered only by the receipt that matches it; any
+  // other receipt is a forged or misrouted BridgeIn (the AUDIT-C01 signature)
+  const natives = loadNativeSpokes();
+  const routes = routesOf(chains, natives);
+  const deliveries = index.deliveries(routes);
+  const strays = index.unmatchedReceipts(routes);
+  add(
+    'transfer.strayReceipts',
+    strays.length ? 'crit' : 'ok',
+    strays.length
+      ? `${strays.length} BridgeIn without a matching BridgeOut (forged/misrouted): ${strays.map((r) => `${r.transferId.slice(0, 10)}@${r.chainKey}`).join(', ')}`
+      : 'every receipt matches its send',
+    strays.length,
+  );
   for (const [id, s] of index.sent) {
-    if (index.received.has(id)) continue;
-    const src = chains.find((c) => c.key === s.chainKey)!;
-    const agent = new Contract(src.manifest.contracts.ChainAgent, CHAIN_AGENT, src.provider);
-    const rec = await agent.getSent(id);
-    const ageS = now - Number(rec.sentAt);
-    inFlightTotal += BigInt(rec.amount) - BigInt(rec.writtenDown);
+    if (deliveries.has(id)) continue;
+    const src = chains.find((c) => c.key === s.chainKey);
+    let sentAt: number;
+    let outstanding: bigint;
+    if (src) {
+      const agent = new Contract(src.manifest.contracts.ChainAgent, CHAIN_AGENT, src.provider);
+      const rec = await agent.getSent(id);
+      sentAt = Number(rec.sentAt);
+      outstanding = BigInt(rec.amount) - BigInt(rec.writtenDown);
+    } else {
+      // AUDIT-OPS-7: a native (Solana) source is read through its spoke, not `chains`
+      const native = natives.find((n) => n.key === s.chainKey);
+      if (!native) {
+        add(`transfer.${id.slice(0, 10)}`, 'warn', `transfer ${id} from unconfigured source ${s.chainKey}`);
+        continue;
+      }
+      const ref = await native.referenceAt(now);
+      const f = await native.sentAt(id, Number(ref.blockNumber));
+      sentAt = Number(f.sentAt);
+      outstanding = f.amountSent - f.writtenDown;
+    }
+    const ageS = now - sentAt;
+    inFlightTotal += outstanding;
     oldest = Math.max(oldest, ageS);
     if (ageS > maxTransit) add(`transfer.${id.slice(0, 10)}`, ageS > 4 * maxTransit ? 'crit' : 'warn', `transfer ${id} from ${s.chainKey} undelivered for ${Math.round(ageS / 60)} min`, ageS);
   }

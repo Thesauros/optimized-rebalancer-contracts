@@ -142,14 +142,110 @@ export interface TransferEvent {
   amount: bigint;
 }
 
+export type SentEvent = TransferEvent & { dstChainId: bigint; minReceive: bigint };
+
+/**
+ * A `BridgeIn` observation. `srcChainId` / `srcAgent` are the event's own fields.
+ * Entries persisted before the 2026-12-01 audit lack them (legacy); the restart
+ * rewind rewrites the recent ones, older ones stay matched on destination chain
+ * and amount only.
+ */
+export interface ReceiptEvent extends TransferEvent {
+  srcChainId?: bigint;
+  srcAgent?: string;
+}
+
+/**
+ * AUDIT-OPS-1: receipts are stored per (transferId, chain). Keyed by id alone, a
+ * forged `BridgeIn` of the same id on another chain overwrote (or stood in for)
+ * the real one, so a transfer could vanish from NAV or be counted twice.
+ */
+export function receiptKey(transferId: string, chainKey: string): string {
+  return `${transferId.toLowerCase()}@${chainKey}`;
+}
+
+/** Chain identities the receipt matcher needs: every registry chain plus native spokes. */
+export interface Routes {
+  keyOf(chainId: bigint): string | undefined;
+  chainIdOf(chainKey: string): bigint | undefined;
+  /** The agent address a receipt names as its source (the EVM alias for a native spoke). */
+  agentOf(chainKey: string): string | undefined;
+}
+
+export function routesOf(chains: Chain[], natives: NativeSpoke[] = []): Routes {
+  const keyById = new Map<bigint, string>();
+  const byKey = new Map<string, { chainId: bigint; agent?: string }>();
+  for (const c of chains) {
+    keyById.set(c.chainId, c.key);
+    byKey.set(c.key, { chainId: c.chainId, agent: c.manifest.contracts.ChainAgent });
+  }
+  for (const n of natives) {
+    keyById.set(n.chainId, n.key);
+    byKey.set(n.key, { chainId: n.chainId, agent: n.accountingAlias });
+  }
+  return {
+    keyOf: (chainId) => keyById.get(chainId),
+    chainIdOf: (chainKey) => byKey.get(chainKey)?.chainId,
+    agentOf: (chainKey) => byKey.get(chainKey)?.agent,
+  };
+}
+
+/**
+ * True when receipt `r` is the delivery of send `s`: booked on the send's
+ * destination chain, naming the send's chain and agent as its source, for an
+ * amount between `minReceive` and `amount`. A receipt that fails any of these is
+ * not a delivery of `s`, whatever id it carries (AUDIT-OPS-1).
+ */
+export function receiptMatches(r: ReceiptEvent, s: SentEvent, routes: Routes): boolean {
+  if (r.transferId.toLowerCase() !== s.transferId.toLowerCase()) return false;
+  if (r.chainKey !== routes.keyOf(s.dstChainId)) return false;
+  if (r.amount < s.minReceive || r.amount > s.amount) return false;
+  if (r.srcChainId === undefined) return true; // legacy entry: destination chain and amount only
+  if (r.srcChainId !== routes.chainIdOf(s.chainKey)) return false;
+  const agent = routes.agentOf(s.chainKey);
+  return !agent || !r.srcAgent || r.srcAgent.toLowerCase() === agent.toLowerCase();
+}
+
 /**
  * Incremental index of BridgeOut / BridgeIn per agent, from each manifest's
- * start block. A transfer is keyed by id; `sent` is on the source chain,
- * `received` on the destination chain.
+ * start block. A send is keyed by transferId on its source chain; receipts are
+ * keyed by `receiptKey(transferId, chain)` and only count as a delivery when
+ * `receiptMatches` the send.
  */
 export class TransferIndex {
-  readonly sent = new Map<string, TransferEvent & { dstChainId: bigint; minReceive: bigint }>();
-  readonly received = new Map<string, TransferEvent>();
+  readonly sent = new Map<string, SentEvent>();
+  readonly received = new Map<string, ReceiptEvent>();
+
+  /** Every receipt grouped by transferId (built per call; maps may be written directly). */
+  receiptsById(): Map<string, ReceiptEvent[]> {
+    const out = new Map<string, ReceiptEvent[]>();
+    for (const r of this.received.values()) {
+      const id = r.transferId.toLowerCase();
+      const list = out.get(id);
+      if (list) list.push(r);
+      else out.set(id, [r]);
+    }
+    return out;
+  }
+
+  /** For every send that has one, the receipt that delivers it. */
+  deliveries(routes: Routes): Map<string, ReceiptEvent> {
+    const byId = this.receiptsById();
+    const out = new Map<string, ReceiptEvent>();
+    for (const [id, s] of this.sent) {
+      const hit = (byId.get(id.toLowerCase()) ?? []).find((r) => receiptMatches(r, s, routes));
+      if (hit) out.set(id, hit);
+    }
+    return out;
+  }
+
+  /** Receipts that deliver no indexed send: forged (AUDIT-C01), misrouted, or an index gap. */
+  unmatchedReceipts(routes: Routes): ReceiptEvent[] {
+    return [...this.received.values()].filter((r) => {
+      const s = this.sent.get(r.transferId) ?? this.sent.get(r.transferId.toLowerCase());
+      return !s || !receiptMatches(r, s, routes);
+    });
+  }
   private scanned = new Map<string, number>();
   private readonly syncGate = semaphore(1);
 
@@ -195,8 +291,13 @@ export class TransferIndex {
           minReceive: BigInt(v.minReceive),
         });
       }
-      for (const [k, v] of Object.entries<any>(raw.received ?? {})) {
-        this.received.set(k, { transferId: v.transferId, chainKey: v.chainKey, block: v.block, txHash: v.txHash, amount: BigInt(v.amount) });
+      for (const v of Object.values<any>(raw.received ?? {})) {
+        // files written before AUDIT-OPS-1 keyed receipts by id alone and carried no
+        // source; re-key them per chain (the restart rewind refreshes recent ones)
+        const r: ReceiptEvent = { transferId: v.transferId, chainKey: v.chainKey, block: v.block, txHash: v.txHash, amount: BigInt(v.amount) };
+        if (v.srcChainId !== undefined) r.srcChainId = BigInt(v.srcChainId);
+        if (v.srcAgent !== undefined) r.srcAgent = v.srcAgent;
+        this.received.set(receiptKey(r.transferId, r.chainKey), r);
       }
       for (const [k, v] of Object.entries<any>(raw.scanned ?? {})) {
         // rewind past the mark so a reorg below it cannot hide an event; replaying
@@ -264,12 +365,14 @@ export class TransferIndex {
       await scanMany(agent, ['BridgeOut', 'BridgeIn'], from, head, async (batch, through) => {
         for (const e of batch) {
           if (e.eventName === 'BridgeIn') {
-            this.received.set(e.args.transferId, {
+            this.received.set(receiptKey(e.args.transferId, c.key), {
               transferId: e.args.transferId,
               chainKey: c.key,
               block: e.blockNumber,
               txHash: e.transactionHash,
               amount: e.args.amount,
+              srcChainId: BigInt(e.args.srcChainId),
+              srcAgent: e.args.srcAgent,
             });
             continue;
           }
@@ -352,15 +455,27 @@ export function consistentCut(
   refs: Map<string, number>,
   index: TransferIndex,
   ceilings?: Map<string, number>,
+  routes?: Routes,
+  phantoms?: Set<string>,
 ): Map<string, number> {
   const out = new Map(refs);
   const cap = new Map(ceilings ?? []);
   for (let changed = true; changed; ) {
     changed = false;
-    for (const [id, r] of index.received) {
+    for (const [key, r] of index.received) {
       if (r.block > (out.get(r.chainKey) ?? -1)) continue;
+      // AUDIT-OPS-1: a receipt proven on-chain to have no send (`findPhantomReceipts`)
+      // carries none of our funds; it must not halt every snapshot
+      if (phantoms?.has(key)) continue;
+      const id = r.transferId;
       const s = index.sent.get(id);
+      // an unexplained receipt is still fatal: it means the index missed a real send
       if (!s) throw new Error(`receipt ${id} on ${r.chainKey} has no BridgeOut in the index`);
+      // a receipt that is not the delivery of `s` (other chain, other source, wrong
+      // amount) does not move value from `s`, so it cannot double count it
+      if (routes && !receiptMatches(r, s, routes)) continue;
+      // a source outside the cut is not valued at all, so it cannot be counted twice
+      if (routes && !out.has(s.chainKey)) continue;
       if (s.block <= (out.get(s.chainKey) ?? -1)) continue;
       const ceiling = cap.get(s.chainKey);
       if (ceiling !== undefined && s.block > ceiling) {
@@ -421,14 +536,61 @@ export async function positionsAt(c: Chain, block: number, prevOffers: Map<strin
   return out;
 }
 
-async function inFlightAt(chains: Chain[], refs: Map<string, number>, index: TransferIndex, natives: NativeSpoke[] = []): Promise<InFlight[]> {
+/**
+ * AUDIT-OPS-1: receipts with no indexed send, checked on-chain. A receipt whose
+ * claimed source is not one of our agents, or whose source agent never sent that
+ * id (`getSent(id).sentAt == 0`), is a phantom: it moves none of our funds, so it
+ * is excluded from the cut instead of halting every snapshot (the forged `BridgeIn`
+ * of AUDIT-C01). A receipt whose source did send the id means the index missed a
+ * real send; it is left in, and `consistentCut` still fails closed on it.
+ */
+export async function findPhantomReceipts(
+  index: TransferIndex,
+  chains: Chain[],
+  routes: Routes,
+): Promise<Set<string>> {
+  const phantoms = new Set<string>();
+  for (const [key, r] of index.received) {
+    if (index.sent.has(r.transferId)) continue;
+    let srcChainId = r.srcChainId;
+    const dst = chains.find((c) => c.key === r.chainKey);
+    if (srcChainId === undefined && dst) {
+      // legacy entry: the destination agent's own record names the source chain
+      const rec = await new Contract(dst.manifest.contracts.ChainAgent, CHAIN_AGENT, dst.provider).getReceived(r.transferId);
+      srcChainId = BigInt(rec.srcChainId);
+    }
+    const srcKey = srcChainId === undefined ? undefined : routes.keyOf(srcChainId);
+    if (srcKey === undefined) {
+      phantoms.add(key);
+      continue;
+    }
+    const agent = routes.agentOf(srcKey);
+    if (agent && r.srcAgent && r.srcAgent.toLowerCase() !== agent.toLowerCase()) {
+      phantoms.add(key);
+      continue;
+    }
+    const src = chains.find((c) => c.key === srcKey);
+    if (!src) continue; // native source: cannot be forged (header-bound adapter); a gap stays fatal
+    const sent = await new Contract(src.manifest.contracts.ChainAgent, CHAIN_AGENT, src.provider).getSent(r.transferId);
+    if (BigInt(sent.sentAt) === 0n) phantoms.add(key);
+  }
+  return phantoms;
+}
+
+async function inFlightAt(chains: Chain[], refs: Map<string, number>, index: TransferIndex, natives: NativeSpoke[] = [], routes: Routes = routesOf(chains, natives)): Promise<InFlight[]> {
   const byKey = new Map(chains.map((c) => [c.key, c]));
+  const receipts = index.receiptsById();
   const out: InFlight[] = [];
   for (const [id, s] of index.sent) {
     if (!refs.has(s.chainKey)) continue;
     if (s.block > refs.get(s.chainKey)!) continue;
-    const r = index.received.get(id);
-    if (r && r.block <= refs.get(r.chainKey)!) continue;
+    // AUDIT-OPS-1: only the receipt that delivers `s` ends its flight: on its
+    // destination chain, from its source, for at least minReceive. A destination
+    // outside the cut (a dropped chain) is delivered by any matching receipt.
+    const delivered = (receipts.get(id.toLowerCase()) ?? []).some(
+      (r) => receiptMatches(r, s, routes) && (!refs.has(r.chainKey) || r.block <= refs.get(r.chainKey)!),
+    );
+    if (delivered) continue;
     const native = natives.find((c) => c.key === s.chainKey);
     if (native) { out.push(await native.sentAt(id, refs.get(s.chainKey)!)); continue; }
     const src = byKey.get(s.chainKey)!;
@@ -508,9 +670,15 @@ export async function buildSnapshot(allChains: Chain[], index: TransferIndex, pr
   // the cut is what enforces confirmation depth, by dropping such a receipt back
   // into flight rather than referencing an unconfirmed block
   await index.sync(chains, heads);
+  // AUDIT-OPS-1: receipts are matched against their send using every registry chain
+  // (a dropped chain's receipts must still resolve), and on-chain-proven phantoms
+  // are excluded rather than fatal
+  const routes = routesOf(allChains, loadNativeSpokes());
+  const phantoms = await findPhantomReceipts(index, allChains, routes);
+  if (phantoms.size) console.warn(`[nav] ignoring ${phantoms.size} receipt(s) no agent of ours sent: ${[...phantoms].join(', ')}`);
   const cut = await nativeConsistentCut(refs, index, confirmedHeads, natives, t,
-    async (cut) => (await hub.provider.getBlock(cut.get(hub.key)!))!.timestamp);
-  return assemble(chains, index, cut, prevOffers, undefined, natives);
+    async (cut) => (await hub.provider.getBlock(cut.get(hub.key)!))!.timestamp, routes, phantoms);
+  return assemble(chains, index, cut, prevOffers, undefined, natives, routes);
 }
 
 /** Snap native refs to actual immutable observations after each causal rollback. */
@@ -521,11 +689,13 @@ export async function nativeConsistentCut(
   natives: NativeSpoke[],
   timestamp: number,
   hubTime?: (cut:Map<string,number>)=>Promise<number>,
+  routes?: Routes,
+  phantoms?: Set<string>,
 ): Promise<Map<string,number>> {
   let cut = new Map(refs);
   const cap = new Map(ceilings);
   for (let attempt = 0; attempt < 1024; attempt++) {
-    const next = consistentCut(cut,index,cap);
+    const next = consistentCut(cut,index,cap,routes,phantoms);
     if (hubTime) timestamp = await hubTime(next);
     let changed = false;
     for (const c of natives) {
@@ -541,7 +711,7 @@ export async function nativeConsistentCut(
   throw new Error('native consistent cut did not converge');
 }
 
-async function assemble(chains: Chain[], index: TransferIndex, refs: Map<string, number>, prevOffers: Map<string, bigint>, tickIdOverride?: bigint, natives: NativeSpoke[] = []): Promise<Built> {
+async function assemble(chains: Chain[], index: TransferIndex, refs: Map<string, number>, prevOffers: Map<string, bigint>, tickIdOverride?: bigint, natives: NativeSpoke[] = [], routes: Routes = routesOf(chains, natives)): Promise<Built> {
   const hub = hubOf(chains);
   const accountant = new Contract(hub.manifest.contracts.TickAccountant, TICK_ACCOUNTANT, hub.provider);
   const unhealthy: string[] = [];
@@ -562,7 +732,7 @@ async function assemble(chains: Chain[], index: TransferIndex, refs: Map<string,
     referenceTime: BigInt((await hub.provider.getBlock(hubBlock))!.timestamp),
     chains: [...await chainRefs(chains, refs), ...nativeRefs].sort((a,b) => a.chainId < b.chainId ? -1 : 1),
     positions: sortPositions(positions),
-    inFlight: await inFlightAt(chains, refs, index, natives),
+    inFlight: await inFlightAt(chains, refs, index, natives, routes),
     hubCash: hubFields.cash,
     pendingDeposits: hubFields.pendingDeposits,
     liabilities: hubFields.liabilities,
@@ -661,7 +831,11 @@ export async function verifyTick(allChains: Chain[], index: TransferIndex, tickI
   if (mismatches.length) return { tickId, ok: false, mismatches };
 
   await index.sync(chains);
-  const fix = consistentCut(refs, index);
+  // AUDIT-OPS-1: same receipt matching and phantom exclusion as the builder, so a
+  // forged receipt can neither halt verification nor hide an updater fault
+  const routes = routesOf(allChains, loadNativeSpokes());
+  const phantoms = await findPhantomReceipts(index, allChains, routes);
+  const fix = consistentCut(refs, index, undefined, routes, phantoms);
   for (const [k, v] of fix) if (v !== refs.get(k)) mismatches.push(`${k}: inconsistent cut, a receipt inside the cut has its send after block ${refs.get(k)}`);
 
   // previous accepted snapshot for the unhealthy-offer rule
@@ -675,7 +849,7 @@ export async function verifyTick(allChains: Chain[], index: TransferIndex, tickI
     }
   }
 
-  const rebuilt = (await assemble(chains, index, refs, prevOffers, s.tickId, natives)).snapshot;
+  const rebuilt = (await assemble(chains, index, refs, prevOffers, s.tickId, natives, routes)).snapshot;
   if (rebuilt.referenceTime !== s.referenceTime) {
     mismatches.push(`referenceTime ${s.referenceTime} is not the hub reference block's timestamp ${rebuilt.referenceTime}`);
   }

@@ -4,6 +4,7 @@ pragma solidity 0.8.33;
 import {TickFixture} from "./TickFixture.sol";
 import {FeeCapAsset} from "../unit/PerformanceFeeCap.t.sol";
 import {CctpSolanaAdapter} from "../../contracts/crosschain/bridges/CctpSolanaAdapter.sol";
+import {ChainAgent} from "../../contracts/crosschain/ChainAgent.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract NativeMessengerMock {
@@ -115,7 +116,29 @@ contract CctpSolanaAdapterTest is TickFixture {
         word(b, 408, SOL_AGENT);
     }
 
+    /// @dev AUDIT-HUB-8: the hub may only send capital to a chain its accountant tracks,
+    ///      otherwise the transfer can never be represented in a snapshot.
+    function _trackSolana() internal {
+        uint64[] memory chains = new uint64[](3);
+        chains[0] = HUB;
+        chains[1] = SPOKE;
+        chains[2] = NATIVE;
+        accountant.setChains(chains);
+        accountant.setAgent(NATIVE, native.remoteAlias(), true);
+    }
+
+    function test_sendsToSolanaNeedTheAccountantToTrackIt() public {
+        usdc.mint(address(hubAgent), 10 * ONE);
+        vm.prank(executor);
+        vm.expectRevert(ChainAgent.SendsHalted.selector);
+        hubAgent.bridgeOut(NATIVE_ROUTE, 10 * ONE, 9_990_000, bytes32(0));
+        _trackSolana();
+        vm.prank(executor);
+        hubAgent.bridgeOut(NATIVE_ROUTE, 10 * ONE, 9_990_000, bytes32(0));
+    }
+
     function test_baseToSolanaUsesFullNativeKeysAndExistingMeasuredRoute() public {
+        _trackSolana();
         usdc.mint(address(hubAgent), 10 * ONE);
         uint256 before = usdc.balanceOf(address(hubAgent));
         vm.prank(executor);
@@ -180,11 +203,13 @@ contract CctpSolanaAdapterTest is TickFixture {
     }
 
     function test_existingRouteFeeAndAmountLimitsStillApply() public {
+        _trackSolana();
         usdc.mint(address(hubAgent), 200 * ONE);
         vm.startPrank(executor);
-        vm.expectRevert();
+        // pinned: a bare expectRevert would also pass on an unrelated SendsHalted
+        vm.expectRevert(ChainAgent.LimitExceeded.selector);
         hubAgent.bridgeOut(NATIVE_ROUTE, 101 * ONE, 101 * ONE, bytes32(0));
-        vm.expectRevert();
+        vm.expectRevert(ChainAgent.LimitExceeded.selector);
         hubAgent.bridgeOut(NATIVE_ROUTE, 10 * ONE, 9 * ONE, bytes32(0));
         vm.stopPrank();
     }

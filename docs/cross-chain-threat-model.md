@@ -145,3 +145,26 @@ adapter needs its own threat-model row above before it is enabled.
 `Rebalancer` diff (sandbox Findings 1–8 + provider caps + measured rebalance),
 and the snapshot specification together with its reference calculator (a spec
 bug is a NAV bug).
+
+## 7. Corrections from the 2026-12-01 audit
+
+Full report: `audit/2026-12-01-crosschain/REPORT.md`.
+
+- **T26 / T11 were wrong for the EVM adapter.** The source adapter is *not* authenticated by the
+  burn's `messageSender` alone: CCTP V2 `MessageTransmitterV2.sendMessage` is permissionless, so any
+  account could ship an attested message whose body imitates a burn from the peer adapter, with any
+  `transferId`, and have the agent book it (AUDIT-C01). `CctpV2Adapter.finalize` now binds the
+  header (`sender` = remote TokenMessenger from Circle's registry, `recipient` = local TokenMessenger,
+  `destinationCaller` = the adapter, burn token mapped to the asset) and requires the measured mint to
+  be at least `amount - maxFee`. The deployed adapters predate this and must be replaced; the guardian
+  can now stop an inbound adapter instantly with `ChainAgent.disableAdapter`.
+- **T9 changed.** A Tick carrying `FLAG_OVERDUE_IN_FLIGHT` no longer settles exits: instant exits and
+  redemption clearing wait until the overdue transfer is delivered (permissionless) or written down
+  (ADMIN, instant). Paying exits from a price that still counts a possibly lost transfer shifted the
+  later write-down onto the holders who stayed (AUDIT-HUB-1).
+- **T28 narrowed.** An ADMIN-speed ratification of a Tick whose offer breaks `maxSpread` now carries the
+  deposit-blocking flag, so it settles exits but cannot mint deposits at an inflated offer (AUDIT-HUB-2).
+- **Off-chain receipts are matched, not trusted by id.** The NAV engine, relayer and monitor accept a
+  `BridgeIn` as a delivery only on the transfer's destination chain, from its source chain and agent,
+  for at least `minReceive`; receipts proven on-chain to have no send are excluded and alerted instead
+  of halting every snapshot (AUDIT-OPS-1).

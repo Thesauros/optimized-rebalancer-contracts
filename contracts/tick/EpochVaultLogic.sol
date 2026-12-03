@@ -32,6 +32,14 @@ library EpochVaultLogic {
     /// @dev Tick flags that block deposit clearing (mirrors TickAccountant).
     uint8 internal constant DEPOSIT_BLOCKING_FLAGS = (1 << 0) | (1 << 1);
 
+    /// @dev Tick flags that block exits (instant and queued). AUDIT-HUB-1: a Tick that
+    ///      carries FLAG_OVERDUE_IN_FLIGHT still values the overdue transfer at
+    ///      minReceive, so paying exits from it lets whoever reads the public flag leave
+    ///      at the pre-write-down price and push the whole loss onto the holders who
+    ///      stay. Exits resume as soon as the transfer is delivered (permissionless) or
+    ///      written down by ADMIN (instant), i.e. once the price is honest again.
+    uint8 internal constant EXIT_BLOCKING_FLAGS = (1 << 1);
+
     /// @dev Upper bound on epochs funded per call, to keep gas bounded.
     uint256 internal constant MAX_FUND_ITERATIONS = 16;
 
@@ -244,6 +252,7 @@ library EpochVaultLogic {
         if (shares != 0) {
             ITickAccountant.Tick memory tick;
             (tickId, tick) = _usableTick($, e.closedAt);
+            if (tick.flags & EXIT_BLOCKING_FLAGS != 0) revert IEpochVault.TickNotUsable();
             price = Math.min(e.openRateBid, tick.rateBid);
             owed = shares.mulDiv(price, WAD);
             $.escrowRedeemShares -= shares;
@@ -282,7 +291,11 @@ library EpochVaultLogic {
 
         ITickAccountant.Tick memory tick;
         (tickId, tick) = acct.latestAccepted();
-        if (acct.frozen() || block.timestamp - tick.committedAt > l.instantMaxTickAge) {
+        if (
+            acct.frozen() ||
+            block.timestamp - tick.committedAt > l.instantMaxTickAge ||
+            tick.flags & EXIT_BLOCKING_FLAGS != 0
+        ) {
             revert IEpochVault.TickNotUsable();
         }
 

@@ -5,6 +5,13 @@ export interface NativeSpoke {
   key: string;
   chainId: bigint;
   binding: string;
+  /**
+   * The EVM address the hub's bridge adapter names as this spoke's agent in
+   * `BridgeIn` (e.g. `CctpSolanaAdapter.remoteAlias`); used to match receipts of
+   * this spoke's sends to their source (AUDIT-OPS-1). Optional: when absent only
+   * the source chain is checked.
+   */
+  accountingAlias?: string;
   sync(index: TransferIndex): Promise<void>;
   referenceAt(timestamp: number, ceiling?: number): Promise<ChainRef>;
   positionsAt(slot: number): Promise<Position[]>;

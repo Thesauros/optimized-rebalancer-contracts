@@ -16,6 +16,15 @@ interface ITokenMessengerV2 {
         uint32 minFinalityThreshold,
         bytes calldata hookData
     ) external;
+
+    /// @notice Circle's own registry of the TokenMessenger on each remote domain.
+    function remoteTokenMessengers(uint32 domain) external view returns (bytes32);
+
+    function localMinter() external view returns (address);
+}
+
+interface ITokenMinterV2 {
+    function getLocalToken(uint32 remoteDomain, bytes32 remoteToken) external view returns (address);
 }
 
 interface IMessageTransmitterV2 {
@@ -42,13 +51,33 @@ interface IMessageTransmitterV2 {
  *      (`src/messages/v2/MessageV2.sol`, `BurnMessageV2.sol`, `BurnMessage.sol`,
  *      commit a92a2b4): header 148 bytes; burn body mintRecipient at byte 36,
  *      messageSender at byte 100, hookData at byte 228.
+ *
+ *      AUDIT-C01: the body fields are only authentic if the message is a real
+ *      TokenMessengerV2 burn. `MessageTransmitterV2.sendMessage` is permissionless
+ *      and Circle attests every message it emits, so a body that merely LOOKS like
+ *      a burn from the peer adapter can be shipped by anyone, with any transferId,
+ *      to an attacker-chosen `recipient` that drips 1 wei into the agent. `finalize`
+ *      therefore binds the header too: `sender` must be Circle's TokenMessenger of
+ *      the source domain (read from TokenMessengerV2's own registry), `recipient`
+ *      the local TokenMessenger (the only handler that mints), `destinationCaller`
+ *      this adapter, and the burn token must map to `asset` in Circle's minter.
  */
 contract CctpV2Adapter is IBridgeAdapter {
     using SafeERC20 for IERC20;
 
     uint256 internal constant HEADER_LENGTH = 148;
+    uint256 internal constant VERSION_INDEX = 0;
     uint256 internal constant SOURCE_DOMAIN_INDEX = 4;
+    uint256 internal constant DESTINATION_DOMAIN_INDEX = 8;
+    uint256 internal constant SENDER_INDEX = 44;
+    uint256 internal constant RECIPIENT_INDEX = 76;
+    uint256 internal constant DESTINATION_CALLER_INDEX = 108;
+    uint32 internal constant MESSAGE_VERSION = 1;
+    uint32 internal constant BURN_MESSAGE_VERSION = 1;
+    uint256 internal constant BODY_BURN_TOKEN_INDEX = 4;
     uint256 internal constant BODY_MINT_RECIPIENT_INDEX = 36;
+    uint256 internal constant BODY_AMOUNT_INDEX = 68;
+    uint256 internal constant BODY_MAX_FEE_INDEX = 132;
     uint256 internal constant BODY_MESSAGE_SENDER_INDEX = 100;
     uint256 internal constant BODY_HOOK_DATA_INDEX = 228;
     uint256 internal constant HOOK_DATA_LENGTH = 64;
@@ -185,6 +214,22 @@ contract CctpV2Adapter is IBridgeAdapter {
         bytes calldata payload
     ) external onlyAgent returns (bytes32 transferId, uint64 srcChainId, address srcAgent) {
         (bytes memory message, bytes memory attestation) = abi.decode(payload, (bytes, bytes));
+        uint256 minMint;
+        (transferId, srcChainId, srcAgent, minMint) = _authenticate(message);
+
+        // Defense in depth for AUDIT-C01: a receipt must be backed by a real mint of at
+        // least the authenticated principal net of the authenticated fee cap. A burn mints
+        // `amount - feeExecuted` with `feeExecuted <= maxFee`; anything smaller means the
+        // tokens did not come from this burn (e.g. a donation inside a handler callback).
+        uint256 before = IERC20(asset).balanceOf(agent);
+        if (!messageTransmitter.receiveMessage(message, attestation)) revert ReceiveFailed();
+        if (IERC20(asset).balanceOf(agent) - before < minMint) revert InvalidMessage();
+    }
+
+    /// @dev Every application binding, checked before the mint boundary is called.
+    function _authenticate(
+        bytes memory message
+    ) internal view returns (bytes32 transferId, uint64 srcChainId, address srcAgent, uint256 minMint) {
         if (message.length != HEADER_LENGTH + BODY_HOOK_DATA_INDEX + HOOK_DATA_LENGTH) {
             revert InvalidMessage();
         }
@@ -194,14 +239,36 @@ contract CctpV2Adapter is IBridgeAdapter {
         Remote memory r = remotes[srcChainId];
         if (srcChainId == 0 || !r.set || r.domain != sourceDomain) revert UnknownRemote();
 
+        _checkBurnHeader(message, sourceDomain);
+
         address mintRecipient = _addr(_word(message, HEADER_LENGTH + BODY_MINT_RECIPIENT_INDEX));
         address messageSender = _addr(_word(message, HEADER_LENGTH + BODY_MESSAGE_SENDER_INDEX));
         if (mintRecipient != agent || messageSender != r.adapter) revert InvalidMessage();
 
         transferId = _word(message, HEADER_LENGTH + BODY_HOOK_DATA_INDEX);
         srcAgent = _addr(_word(message, HEADER_LENGTH + BODY_HOOK_DATA_INDEX + 32));
+        minMint =
+            uint256(_word(message, HEADER_LENGTH + BODY_AMOUNT_INDEX)) -
+            uint256(_word(message, HEADER_LENGTH + BODY_MAX_FEE_INDEX));
+    }
 
-        if (!messageTransmitter.receiveMessage(message, attestation)) revert ReceiveFailed();
+    /// @dev AUDIT-C01: proves the body was produced by Circle's TokenMessengerV2 (and is
+    ///      handled by it here) before any body field is trusted. See contract NatSpec.
+    function _checkBurnHeader(bytes memory message, uint32 sourceDomain) internal view {
+        bytes32 remoteMessenger = tokenMessenger.remoteTokenMessengers(sourceDomain);
+        if (
+            uint32(bytes4(_word(message, VERSION_INDEX))) != MESSAGE_VERSION ||
+            uint32(bytes4(_word(message, DESTINATION_DOMAIN_INDEX))) != messageTransmitter.localDomain() ||
+            remoteMessenger == bytes32(0) ||
+            _word(message, SENDER_INDEX) != remoteMessenger ||
+            _word(message, RECIPIENT_INDEX) != _toBytes32(address(tokenMessenger)) ||
+            _word(message, DESTINATION_CALLER_INDEX) != _toBytes32(address(this)) ||
+            uint32(bytes4(_word(message, HEADER_LENGTH))) != BURN_MESSAGE_VERSION ||
+            ITokenMinterV2(tokenMessenger.localMinter()).getLocalToken(
+                sourceDomain,
+                _word(message, HEADER_LENGTH + BODY_BURN_TOKEN_INDEX)
+            ) != asset
+        ) revert InvalidMessage();
     }
 
     function _word(bytes memory b, uint256 offset) internal pure returns (bytes32 w) {
