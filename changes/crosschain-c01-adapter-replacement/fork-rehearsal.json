@@ -1,0 +1,1257 @@
+{
+  "change": "crosschain-c01-adapter-replacement",
+  "kind": "fork rehearsal (anvil forks, impersonated owners, no keys, nothing broadcast)",
+  "generatedAt": "2026-12-01T16:55:21.475Z",
+  "sourceCommit": "70c61fbe91740c0dd371015cbfe7a24cfb9248a9",
+  "workingTreeDirty": false,
+  "forks": {
+    "base": {
+      "upstream": "anvil --fork-url $BASE_RPC_URL",
+      "forkBlock": 64768549,
+      "forkTimestamp": 1796144085
+    },
+    "arbitrum": {
+      "upstream": "anvil --fork-url $ARBITRUM_RPC_URL",
+      "forkBlock": 529209862,
+      "forkTimestamp": 1796144087
+    },
+    "mainnet": {
+      "upstream": "anvil --fork-url $ETHEREUM_RPC_URL",
+      "forkBlock": 26536590,
+      "forkTimestamp": 1796144075
+    }
+  },
+  "wp1Simulated": {
+    "note": "the governance EOA code was cleared with anvil_setCode to model WP1 (CFG-1) done",
+    "codeBefore": {
+      "base": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+      "arbitrum": "0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b",
+      "mainnet": "0x"
+    }
+  },
+  "planStatuses": [
+    {
+      "stage": "draft",
+      "status": "DRAFT_NOT_SIGNABLE",
+      "blockers": [
+        "base: new ChainAgent implementation not deployed yet (step 2 needs its address)",
+        "base: new CctpV2Adapter not deployed yet (steps 4-5 need its address)",
+        "arbitrum: new ChainAgent implementation not deployed yet (step 2 needs its address)",
+        "arbitrum: new CctpV2Adapter not deployed yet (steps 4-5 need its address)",
+        "mainnet: new ChainAgent implementation not deployed yet (step 2 needs its address)",
+        "mainnet: new CctpV2Adapter not deployed yet (steps 4-5 need its address)"
+      ]
+    },
+    {
+      "stage": "implementations deployed, steps 1 done",
+      "status": "DRAFT_NOT_SIGNABLE",
+      "blockers": [
+        "base: new CctpV2Adapter not deployed yet (steps 4-5 need its address)",
+        "arbitrum: new CctpV2Adapter not deployed yet (steps 4-5 need its address)",
+        "mainnet: new CctpV2Adapter not deployed yet (steps 4-5 need its address)"
+      ]
+    },
+    {
+      "stage": "adapters deployed, steps 1-3 done (final plan)",
+      "status": "UNSIGNED_READY_FOR_FORK_AND_HUMAN_REVIEW",
+      "blockers": []
+    }
+  ],
+  "deployedOnFork": {
+    "implementation": {
+      "base": "0x5272C4862fBe067579AcDb6c23fc80c728095a03",
+      "arbitrum": "0x1564421E89C14546943e247de9f6144e402C3699",
+      "mainnet": "0xb7252601F1496580Cca22d9c7128342A09a68a0E"
+    },
+    "adapter": {
+      "base": "0x8Da352E278CE7838Db8e40eB7CaFf16E7333616c",
+      "arbitrum": "0xDdE839B47BA90F596495A822F813ed0B56DF31c4",
+      "mainnet": "0x5946e9bE50E7135285eA26891b874384eDEBdeA8"
+    }
+  },
+  "build": {
+    "implementation": {
+      "contract": "contracts/crosschain/ChainAgent.sol:ChainAgent",
+      "compiler": "0.8.33+commit.64118f21",
+      "evmVersion": "paris",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "metadataHash": "0xe3977df1073bb68ae5857275437f89ce7cd93f83de29e6923ed96594c604d5e6",
+      "creationHash": "0x715c91bed54cc351d42cc6facb96520187d9395936a2952fb9b057ce448b9508",
+      "sources": 19
+    },
+    "adapter": {
+      "contract": "contracts/crosschain/bridges/CctpV2Adapter.sol:CctpV2Adapter",
+      "compiler": "0.8.33+commit.64118f21",
+      "evmVersion": "paris",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "metadataHash": "0xd8d81de251cd98f25f7af3af5699fa2a6bf47a1a034513e92aad4f7247c75fc6",
+      "creationHash": "0x7fd6e14eb25d4711747497243399f6f3ed98558085310ba87bedd7e8dde45524",
+      "sources": 8
+    }
+  },
+  "executed": [
+    {
+      "chain": "base",
+      "step": "step 1",
+      "description": "disable v1 route base -> arbitrum (old adapter 0x26f9955157CeE02A39B61739abe7A520aB9868ea)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+      "hash": "0xd1b0cc3a99314e4d254b8078979735a5bc47e6163f5fd5fc01ca024bba7fea84",
+      "gasUsed": "41235"
+    },
+    {
+      "chain": "base",
+      "step": "step 1",
+      "description": "disable v1 route base -> mainnet (old adapter 0x26f9955157CeE02A39B61739abe7A520aB9868ea)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+      "hash": "0x3b2c7d18ce754cf047165c4a347ebc1c01aa893e4664b76c7108fa27ebc541c9",
+      "gasUsed": "41235"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 1",
+      "description": "disable v1 route arbitrum -> base (old adapter 0x12a6126507012368c8a4523437f7c3422CBFea0f)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+      "hash": "0xdfd6fc695dec27d395d998591ee5f570341b22dd7c85ccf11a942f2c531d0e6c",
+      "gasUsed": "41223"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 1",
+      "description": "disable v1 route mainnet -> base (old adapter 0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+      "hash": "0xbca28832fcb639c185d1933ae25eea283aa8c1393c7cf0ef241660e04f89db9a",
+      "gasUsed": "41235"
+    },
+    {
+      "chain": "base",
+      "step": "step 2 deploy",
+      "description": "deploy ChainAgent implementation",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": null,
+      "hash": "0x048a3d2a8829d58355c400e73233967e81e1f9dcf4a27013cf0a8b1503368a73",
+      "gasUsed": "3473043"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 2 deploy",
+      "description": "deploy ChainAgent implementation",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": null,
+      "hash": "0x0ff7b092c60d15680167763deab643fa792a32d9fff20b383f2f3c8b01c8f09d",
+      "gasUsed": "3473043"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 2 deploy",
+      "description": "deploy ChainAgent implementation",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": null,
+      "hash": "0x684b76aeb85982e518f2bb39489995d60f41275689e71b30b0a4a473d3c17db0",
+      "gasUsed": "3473043"
+    },
+    {
+      "chain": "base",
+      "step": "step 2",
+      "description": "upgrade ChainAgent 0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83 to 0x5272C4862fBe067579AcDb6c23fc80c728095a03 (adds disableAdapter)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0xCA29C9C3b65848C3444F2f1F0D7FC9129C7719Bb",
+      "hash": "0x1749831f6f4ff6af417e515d37a444ac504e73753c5055ce3e48689221d697fa",
+      "gasUsed": "37821"
+    },
+    {
+      "chain": "base",
+      "step": "step 3",
+      "description": "disable old adapter 0x26f9955157CeE02A39B61739abe7A520aB9868ea (instant, needs step 2)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+      "hash": "0x700092ee9f6304cdc475657eb7d493acf88259ea49bcbf813660c59eb38512fa",
+      "gasUsed": "30957"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 2",
+      "description": "upgrade ChainAgent 0x10DaB1A9BB794A53849D295fF08768345888Ddd9 to 0x1564421E89C14546943e247de9f6144e402C3699 (adds disableAdapter)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x7703Fe691a568E3525980BB4Df94193BD6Ff624d",
+      "hash": "0xecac6bcf6ddf10430e97eeeea8102e32222caa8c272df4766dd2f60716c8b4c7",
+      "gasUsed": "37821"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 3",
+      "description": "disable old adapter 0x12a6126507012368c8a4523437f7c3422CBFea0f (instant, needs step 2)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+      "hash": "0x480b29c01b62c99dd1cda07ab6a3a6061ede3634e0fb145109a16b5e9bd5a070",
+      "gasUsed": "30957"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 2",
+      "description": "upgrade ChainAgent 0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4 to 0xb7252601F1496580Cca22d9c7128342A09a68a0E (adds disableAdapter)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0xD8D8134dFE04D5864E6F39840851c3e0C4E095fC",
+      "hash": "0xe0f3414d2c170ee67fcb96515cec508f99442eea87b64e12e4de7a94fd1b0363",
+      "gasUsed": "37821"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 3",
+      "description": "disable old adapter 0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4 (instant, needs step 2)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+      "hash": "0x077b14c7cf97a317f9ed88669ad508ab8152f64d609da5f93cc561729a84fc84",
+      "gasUsed": "30957"
+    },
+    {
+      "chain": "base",
+      "step": "step 4 deploy",
+      "description": "deploy header-bound CctpV2Adapter",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": null,
+      "hash": "0x8be61cf7caba6f7f2d7187a05d1ac6b3dd09042c8f0f7cc8625de1f1653b8f5e",
+      "gasUsed": "1462914"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 4 deploy",
+      "description": "deploy header-bound CctpV2Adapter",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": null,
+      "hash": "0x3c39d4c2ded77759fea2268ded0986433a5660b73a8e9a90318ada641bf1f4c5",
+      "gasUsed": "1462914"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 4 deploy",
+      "description": "deploy header-bound CctpV2Adapter",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": null,
+      "hash": "0xb1a7dd31a5de5d1e54eb3415ef3cd4fc574966fb26cec3d3f2d4c99a49ae08aa",
+      "gasUsed": "1462914"
+    },
+    {
+      "chain": "base",
+      "step": "step 4",
+      "description": "new adapter remote arbitrum: domain 3, adapter 0xDdE839B47BA90F596495A822F813ed0B56DF31c4",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x8Da352E278CE7838Db8e40eB7CaFf16E7333616c",
+      "hash": "0x1b84b43a3cce40b7aff70c7cd19dfbab81c3185ca5ed1a59466ce4823f8ff266",
+      "gasUsed": "71511"
+    },
+    {
+      "chain": "base",
+      "step": "step 4",
+      "description": "new adapter remote mainnet: domain 0, adapter 0x5946e9bE50E7135285eA26891b874384eDEBdeA8",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x8Da352E278CE7838Db8e40eB7CaFf16E7333616c",
+      "hash": "0xd78c13cb3a833d43f50293e62cadc888c42eb71a0355d7d5d813ac9932b6878f",
+      "gasUsed": "71487"
+    },
+    {
+      "chain": "base",
+      "step": "step 4",
+      "description": "hand adapter governance to the Timelock 0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x8Da352E278CE7838Db8e40eB7CaFf16E7333616c",
+      "hash": "0xc01830080e5416872bb614a3a3ec0b61a2d51df76da96d8f13cd6e03fadf474e",
+      "gasUsed": "31320"
+    },
+    {
+      "chain": "base",
+      "step": "step 5 queue",
+      "description": "queue stop trusting the old adapter 0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0x112d6a187717368b38e2f2d08bff74a7faab424fc0f9954fdf5316471987c138",
+      "gasUsed": "56527"
+    },
+    {
+      "chain": "base",
+      "step": "step 5 queue",
+      "description": "queue trust the new adapter 0x8Da352E278CE7838Db8e40eB7CaFf16E7333616c",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0x456dad8d2154520c2e68588bf854fbb34059aa3207fb0bd0a2580c2b4403bd6f",
+      "gasUsed": "56539"
+    },
+    {
+      "chain": "base",
+      "step": "step 5 queue",
+      "description": "queue route base -> arbitrum v2 0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866 through the new adapter, stand limits",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0x8086f6f46aa77f000770535b676b95b9d32d09519fb0cf691feb000721b5650f",
+      "gasUsed": "62151"
+    },
+    {
+      "chain": "base",
+      "step": "step 5 queue",
+      "description": "queue route base -> mainnet v2 0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51 through the new adapter, stand limits",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0x45f21d723f92b1bc37d734c053d594ae2490b8f8587a4d448a4c13bd3e98baa1",
+      "gasUsed": "62127"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 4",
+      "description": "new adapter remote base: domain 6, adapter 0x8Da352E278CE7838Db8e40eB7CaFf16E7333616c",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0xDdE839B47BA90F596495A822F813ed0B56DF31c4",
+      "hash": "0xffdbc95524246b5a64d8bd72f99a6d74225ad597fa52d71b3c033484b61d4f46",
+      "gasUsed": "71511"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 4",
+      "description": "hand adapter governance to the Timelock 0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0xDdE839B47BA90F596495A822F813ed0B56DF31c4",
+      "hash": "0xb087f181deaddce926bbe842fe73ec252ae00ae2d09d6e5ab3d0acc6682ebdd3",
+      "gasUsed": "31320"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 5 queue",
+      "description": "queue stop trusting the old adapter 0x12a6126507012368c8a4523437f7c3422CBFea0f",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "hash": "0xbe2fe2451c41168bf5f7cb0dfb22dd56472a14346ce61a64967d9f83341737ec",
+      "gasUsed": "56527"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 5 queue",
+      "description": "queue trust the new adapter 0xDdE839B47BA90F596495A822F813ed0B56DF31c4",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "hash": "0xd18665f3913fefd79fc8d2b4e3c6262fccabb90950d270f82477a751db950324",
+      "gasUsed": "56539"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 5 queue",
+      "description": "queue route arbitrum -> base v2 0x2dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc0 through the new adapter, stand limits",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "hash": "0x975a846f8674e8ef4ff6e48d10b2652353d18d01cabca1da5527371452716ee2",
+      "gasUsed": "62151"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 5 queue",
+      "description": "queue remove spoke <-> spoke peer mainnet 0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4 (CFG-9, D2)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "hash": "0xddf29c78a951681f6c45cfc5eeba89deda44e8eed7314aef62650d598e7231aa",
+      "gasUsed": "57124"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 4",
+      "description": "new adapter remote base: domain 6, adapter 0x8Da352E278CE7838Db8e40eB7CaFf16E7333616c",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5946e9bE50E7135285eA26891b874384eDEBdeA8",
+      "hash": "0x054da0d82aa20371c595cc2cf201f7b0e1d474db55d6634fc6477d55684cf54a",
+      "gasUsed": "71511"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 4",
+      "description": "hand adapter governance to the Timelock 0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5946e9bE50E7135285eA26891b874384eDEBdeA8",
+      "hash": "0xadff6554f71fc20845281ec41cdb87a84589937711cf13da513f483afd3ff7c3",
+      "gasUsed": "31320"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 5 queue",
+      "description": "queue stop trusting the old adapter 0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "hash": "0xca39e786c2312cc55b7f269e02dd15445a1a6ae0a32ea00363d6552e8901fcbc",
+      "gasUsed": "56527"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 5 queue",
+      "description": "queue trust the new adapter 0x5946e9bE50E7135285eA26891b874384eDEBdeA8",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "hash": "0xe1dccae5420333f0362cfc64d9f45f56160d9b0668b859c336005a1b9e360bc7",
+      "gasUsed": "56539"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 5 queue",
+      "description": "queue route mainnet -> base v2 0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab through the new adapter, stand limits",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "hash": "0xb069946b023d2ba85280c88fd618cbbcfbe6aee322565d8eb76e7ca96620bac6",
+      "gasUsed": "62151"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 5 queue",
+      "description": "queue remove spoke <-> spoke peer arbitrum 0x10DaB1A9BB794A53849D295fF08768345888Ddd9 (CFG-9, D2)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "hash": "0x4b08d96750257cd5df9112af9a5885f534c71e37b2890f23fead13fdd7dfc7b6",
+      "gasUsed": "57136"
+    },
+    {
+      "chain": "base",
+      "step": "step 5 execute",
+      "description": "execute stop trusting the old adapter 0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0xd318a84b16eea4b4071113bcaffcc3e65e24fcd91a7a2e5a3b5e7c4c36bfcfa3",
+      "gasUsed": "50640"
+    },
+    {
+      "chain": "base",
+      "step": "step 5 execute",
+      "description": "execute trust the new adapter 0x8Da352E278CE7838Db8e40eB7CaFf16E7333616c",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0x67044c17486f1d5689eb199f0e56950bd8a3a03144aeb6a8d957f095edc50786",
+      "gasUsed": "70552"
+    },
+    {
+      "chain": "base",
+      "step": "step 5 execute",
+      "description": "execute route base -> arbitrum v2 0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866 through the new adapter, stand limits",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0xf064c20dbb09893d89126dc65dc1db5845a0f212c22aae8346a1901a925c69b9",
+      "gasUsed": "175028"
+    },
+    {
+      "chain": "base",
+      "step": "step 5 execute",
+      "description": "execute route base -> mainnet v2 0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51 through the new adapter, stand limits",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0x5f74cc58e72b132ee89d0c878fa81fdde63713eed70d2a18c4a1ed108d7a2bbb",
+      "gasUsed": "175004"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 5 execute",
+      "description": "execute stop trusting the old adapter 0x12a6126507012368c8a4523437f7c3422CBFea0f",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "hash": "0x60b3f8ef9f9b4d5f903fd14fb366808df0620eb2c26bc204540da7da4269116f",
+      "gasUsed": "50640"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 5 execute",
+      "description": "execute trust the new adapter 0xDdE839B47BA90F596495A822F813ed0B56DF31c4",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "hash": "0xf7fea4df83cb9be9e57a431048b66adceaa509aa28f421f0e9fc9c863cb9c35d",
+      "gasUsed": "70552"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 5 execute",
+      "description": "execute route arbitrum -> base v2 0x2dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc0 through the new adapter, stand limits",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "hash": "0xe8606dfc93a7624cb090bc1b0c6e2005d7ae5d1f883e4f38c930d4526dd355f1",
+      "gasUsed": "175028"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "step 5 execute",
+      "description": "execute remove spoke <-> spoke peer mainnet 0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4 (CFG-9, D2)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "hash": "0x00bab72eb15034c3968cef85ead1bc41bcd7e38e8b1624082a10e193cd904c46",
+      "gasUsed": "47360"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 5 execute",
+      "description": "execute stop trusting the old adapter 0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "hash": "0xacdfad5545095dd95a2a0b32b170830b87686ad289065b5560a238c9310d7f70",
+      "gasUsed": "50640"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 5 execute",
+      "description": "execute trust the new adapter 0x5946e9bE50E7135285eA26891b874384eDEBdeA8",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "hash": "0xee5bf92e4155f95a3c4bc4316d2030b825a5cd0e9a8a2d365c532b9c630c639a",
+      "gasUsed": "70552"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 5 execute",
+      "description": "execute route mainnet -> base v2 0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab through the new adapter, stand limits",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "hash": "0xf6b7ffeb810d678fbc015ba15f0935dbafa2b504e845df6f9a4bfdea750f813c",
+      "gasUsed": "175028"
+    },
+    {
+      "chain": "mainnet",
+      "step": "step 5 execute",
+      "description": "execute remove spoke <-> spoke peer arbitrum 0x10DaB1A9BB794A53849D295fF08768345888Ddd9 (CFG-9, D2)",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "hash": "0x49e80c88b37dbb04cc34d006d774ee3342764cc14314ba77af5af505a3489f31",
+      "gasUsed": "47372"
+    }
+  ],
+  "storageLayout": {
+    "command": "forge inspect contracts/crosschain/ChainAgent.sol:ChainAgent storageLayout --json (astIds stripped)",
+    "before": "d705dd9 (live implementation source)",
+    "after": "this branch",
+    "identical": true,
+    "normalizedHash": "0x5c3ee982457da58c8e5dee4c2d6f13f7bda54e05c4c48a28eef76cc26c15d090",
+    "entries": [
+      "openzeppelin.storage.Initializable._initialized slot 108904022758810753673719992590105913556127789646572562039383141376366747609600 +0 erc7201(openzeppelin.storage.Initializable)::t_uint64",
+      "openzeppelin.storage.Initializable._initializing slot 108904022758810753673719992590105913556127789646572562039383141376366747609600 +8 erc7201(openzeppelin.storage.Initializable)::t_bool",
+      "openzeppelin.storage.ReentrancyGuard._status slot 70319816728846589445362000750570655803700195216363692647688146666176345628416 +0 erc7201(openzeppelin.storage.ReentrancyGuard)::t_uint256",
+      "thesauros.storage.AccessManager._roles slot 17464642824192884127894738475352414056729788871013572580286270542342322369280 +0 erc7201(thesauros.storage.AccessManager)::t_mapping(t_bytes32,t_mapping(t_address,t_bool))",
+      "thesauros.storage.ChainAgent._asset slot 73869344251897746420853120681860072925457641952530106240291942993559734182656 +0 erc7201(thesauros.storage.ChainAgent)::t_contract(IERC20)",
+      "thesauros.storage.ChainAgent._strategy slot 73869344251897746420853120681860072925457641952530106240291942993559734182657 +0 erc7201(thesauros.storage.ChainAgent)::t_contract(IERC4626)",
+      "thesauros.storage.ChainAgent._vault slot 73869344251897746420853120681860072925457641952530106240291942993559734182658 +0 erc7201(thesauros.storage.ChainAgent)::t_address",
+      "thesauros.storage.ChainAgent._accountant slot 73869344251897746420853120681860072925457641952530106240291942993559734182659 +0 erc7201(thesauros.storage.ChainAgent)::t_contract(ITickAccountant)",
+      "thesauros.storage.ChainAgent._timelock slot 73869344251897746420853120681860072925457641952530106240291942993559734182660 +0 erc7201(thesauros.storage.ChainAgent)::t_address",
+      "thesauros.storage.ChainAgent._paused slot 73869344251897746420853120681860072925457641952530106240291942993559734182661 +0 erc7201(thesauros.storage.ChainAgent)::t_uint256",
+      "thesauros.storage.ChainAgent._nonce slot 73869344251897746420853120681860072925457641952530106240291942993559734182662 +0 erc7201(thesauros.storage.ChainAgent)::t_uint256",
+      "thesauros.storage.ChainAgent._routes slot 73869344251897746420853120681860072925457641952530106240291942993559734182663 +0 erc7201(thesauros.storage.ChainAgent)::t_mapping(t_bytes32,t_struct(Route)_storage)",
+      "thesauros.storage.ChainAgent._peers slot 73869344251897746420853120681860072925457641952530106240291942993559734182664 +0 erc7201(thesauros.storage.ChainAgent)::t_mapping(t_uint64,t_mapping(t_address,t_bool))",
+      "thesauros.storage.ChainAgent._adapters slot 73869344251897746420853120681860072925457641952530106240291942993559734182665 +0 erc7201(thesauros.storage.ChainAgent)::t_mapping(t_address,t_bool)",
+      "thesauros.storage.ChainAgent._sent slot 73869344251897746420853120681860072925457641952530106240291942993559734182666 +0 erc7201(thesauros.storage.ChainAgent)::t_mapping(t_bytes32,t_struct(Sent)_storage)",
+      "thesauros.storage.ChainAgent._received slot 73869344251897746420853120681860072925457641952530106240291942993559734182667 +0 erc7201(thesauros.storage.ChainAgent)::t_mapping(t_bytes32,t_struct(Received)_storage)"
+    ]
+  },
+  "liveImplementation": {
+    "base": {
+      "address": "0x6baa35EcB2d83c80654071362269206DdA2CdCB8",
+      "runtimeHash": "0xe55493176a611f9137ce67c128b581a60c6f868b0d9ef55c116ecad1e5d7b50f",
+      "matchesD705dd9BuildWithoutMetadata": true
+    },
+    "arbitrum": {
+      "address": "0x96528a41D3e5a2AfE29Bbf61ae8704eDCB01b67C",
+      "runtimeHash": "0xe55493176a611f9137ce67c128b581a60c6f868b0d9ef55c116ecad1e5d7b50f",
+      "matchesD705dd9BuildWithoutMetadata": true
+    },
+    "mainnet": {
+      "address": "0xB263C5395Cba844843A3abCc99b7Ef0986f0f5Ea",
+      "runtimeHash": "0xe55493176a611f9137ce67c128b581a60c6f868b0d9ef55c116ecad1e5d7b50f",
+      "matchesD705dd9BuildWithoutMetadata": true
+    }
+  },
+  "foundry": {
+    "suite": "test/forking/C01AdapterReplacementRehearsal.t.sol",
+    "results": {
+      "testForgedMessageRejectedByNewAdapters()": "Success",
+      "testHonestRoundTripHubArbitrum()": "Success",
+      "testHonestRoundTripHubEthereum()": "Success",
+      "testOldAdaptersRejected()": "Success",
+      "testSpokePeersRemoved()": "Success",
+      "testV1RoutesNoLongerSend()": "Success"
+    }
+  },
+  "checks": [
+    {
+      "chain": "all",
+      "label": "ChainAgent storage layout identical to the live build",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "live ChainAgent implementation is a build of d705dd9",
+      "ok": true,
+      "detail": "0x6baa35EcB2d83c80654071362269206DdA2CdCB8"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "live ChainAgent implementation is a build of d705dd9",
+      "ok": true,
+      "detail": "0x96528a41D3e5a2AfE29Bbf61ae8704eDCB01b67C"
+    },
+    {
+      "chain": "mainnet",
+      "label": "live ChainAgent implementation is a build of d705dd9",
+      "ok": true,
+      "detail": "0xB263C5395Cba844843A3abCc99b7Ef0986f0f5Ea"
+    },
+    {
+      "chain": "base",
+      "label": "step 1 reported done after execution",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "step 1 reported done after execution",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "step 1 reported done after execution",
+      "ok": true
+    },
+    {
+      "chain": "all",
+      "label": "final plan is signable once WP1 is done and addresses are known",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "steps 1-3 reported done",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "Timelock call uses the signature form: setAdapter(address,bool)",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "Timelock call uses the signature form: setAdapter(address,bool)",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "Timelock call uses the signature form: addRoute(bytes32,address,uint64,address,uint16,uint128,uint128,uint128)",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "Timelock call uses the signature form: addRoute(bytes32,address,uint64,address,uint16,uint128,uint128,uint128)",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "steps 1-3 reported done",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "Timelock call uses the signature form: setAdapter(address,bool)",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "Timelock call uses the signature form: setAdapter(address,bool)",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "Timelock call uses the signature form: addRoute(bytes32,address,uint64,address,uint16,uint128,uint128,uint128)",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "Timelock call uses the signature form: setPeer(uint64,address,bool)",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "steps 1-3 reported done",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "Timelock call uses the signature form: setAdapter(address,bool)",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "Timelock call uses the signature form: setAdapter(address,bool)",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "Timelock call uses the signature form: addRoute(bytes32,address,uint64,address,uint16,uint128,uint128,uint128)",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "Timelock call uses the signature form: setPeer(uint64,address,bool)",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "execution before the ETA reverts",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "execution before the ETA reverts",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "execution before the ETA reverts",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "ChainAgent implementation = deployed release build",
+      "ok": true,
+      "detail": "0x5272C4862fBe067579AcDb6c23fc80c728095a03"
+    },
+    {
+      "chain": "base",
+      "label": "isAdapter(old) == false",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "isAdapter(new) == true",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "new adapter governance = Timelock",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "new adapter agent = ChainAgent",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "new adapter remote arbitrum",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "agent peer arbitrum kept",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "v1 route base->arbitrum disabled, endpoints unchanged",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "v2 route base->arbitrum enabled through the new adapter with registry limits",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "new adapter remote mainnet",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "agent peer mainnet kept",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "v1 route base->mainnet disabled, endpoints unchanged",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "v2 route base->mainnet enabled through the new adapter with registry limits",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "every other agent field unchanged (nonce, transfers, roles, strategy, vault, timelock, pauses, balances, v1 route state)",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "ChainAgent implementation = deployed release build",
+      "ok": true,
+      "detail": "0x1564421E89C14546943e247de9f6144e402C3699"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "isAdapter(old) == false",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "isAdapter(new) == true",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "new adapter governance = Timelock",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "new adapter agent = ChainAgent",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "new adapter remote base",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "agent peer base kept",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "v1 route arbitrum->base disabled, endpoints unchanged",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "v2 route arbitrum->base enabled through the new adapter with registry limits",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "no adapter remote mainnet (CFG-9)",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "agent peer mainnet removed (CFG-9)",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "every other agent field unchanged (nonce, transfers, roles, strategy, vault, timelock, pauses, balances, v1 route state)",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "ChainAgent implementation = deployed release build",
+      "ok": true,
+      "detail": "0xb7252601F1496580Cca22d9c7128342A09a68a0E"
+    },
+    {
+      "chain": "mainnet",
+      "label": "isAdapter(old) == false",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "isAdapter(new) == true",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "new adapter governance = Timelock",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "new adapter agent = ChainAgent",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "new adapter remote base",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "agent peer base kept",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "v1 route mainnet->base disabled, endpoints unchanged",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "v2 route mainnet->base enabled through the new adapter with registry limits",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "no adapter remote arbitrum (CFG-9)",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "agent peer arbitrum removed (CFG-9)",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "every other agent field unchanged (nonce, transfers, roles, strategy, vault, timelock, pauses, balances, v1 route state)",
+      "ok": true
+    },
+    {
+      "chain": "all",
+      "label": "forge testForgedMessageRejectedByNewAdapters()",
+      "ok": true,
+      "detail": "Success"
+    },
+    {
+      "chain": "all",
+      "label": "forge testHonestRoundTripHubArbitrum()",
+      "ok": true,
+      "detail": "Success"
+    },
+    {
+      "chain": "all",
+      "label": "forge testHonestRoundTripHubEthereum()",
+      "ok": true,
+      "detail": "Success"
+    },
+    {
+      "chain": "all",
+      "label": "forge testOldAdaptersRejected()",
+      "ok": true,
+      "detail": "Success"
+    },
+    {
+      "chain": "all",
+      "label": "forge testSpokePeersRemoved()",
+      "ok": true,
+      "detail": "Success"
+    },
+    {
+      "chain": "all",
+      "label": "forge testV1RoutesNoLongerSend()",
+      "ok": true,
+      "detail": "Success"
+    },
+    {
+      "chain": "all",
+      "label": "forge rehearsal suite ran all 6 tests",
+      "ok": true
+    }
+  ],
+  "summary": {
+    "checks": 71,
+    "failed": []
+  },
+  "stateBefore": {
+    "base": {
+      "nonce": 1,
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "strategy": "0x4cBb4042F79e150F99D3Da4d666e10fdB0711F33",
+      "vault": "0x33c4F5Efc49DCEa72bfA8Fe62e5Cb7B3226d7cB6",
+      "timelock": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "0",
+      "strategyShares": "0",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "arbitrum:0x10DaB1A9BB794A53849D295fF08768345888Ddd9": true,
+        "mainnet:0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4": true
+      },
+      "routes": {
+        "arbitrum": {
+          "adapter": "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+          "dstChainId": "42161",
+          "dstAgent": "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "196000000",
+          "updatedAt": "1790671175"
+        },
+        "mainnet": {
+          "adapter": "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+          "dstChainId": "1",
+          "dstAgent": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "200000000",
+          "updatedAt": "1796065475"
+        }
+      },
+      "sent": {
+        "0x548fd5758f8535d1c8375921b5813b201d68fc065f5e94d4a984266871a938d3": [
+          "0x3a21b0f9bf52a5f009060183ca1cb102c14d5045dca736657c2a8a46ac7b20bc",
+          "42161",
+          "1790671175",
+          "4000000",
+          "4000000",
+          "0"
+        ]
+      },
+      "oldAdapterTrusted": true
+    },
+    "arbitrum": {
+      "nonce": 2,
+      "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "strategy": "0xD211BfFAB29e60c17a2B406B3FAf3d0E29282B71",
+      "vault": "0x0000000000000000000000000000000000000000",
+      "timelock": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "0",
+      "strategyShares": "998632",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "base:0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83": true,
+        "mainnet:0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4": true
+      },
+      "routes": {
+        "base": {
+          "adapter": "0x12a6126507012368c8a4523437f7c3422CBFea0f",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "198992698",
+          "updatedAt": "1796061827"
+        }
+      },
+      "sent": {
+        "0x8ce6064a70e70bd9b81a034d781fed0ff525afa3959fbef9b6b7cfb80b4c2856": [
+          "0x08999361c91e2fe9faa91a1850b300df0ee688f248ac24e22d78ff53449ca4e3",
+          "8453",
+          "1790684311",
+          "2000000",
+          "2000000",
+          "0"
+        ],
+        "0x3c428ce0b5a2441b16a82d69014ea68bf1c4c36fdaa7b089baa71759426ca515": [
+          "0x08999361c91e2fe9faa91a1850b300df0ee688f248ac24e22d78ff53449ca4e3",
+          "8453",
+          "1796061827",
+          "1007302",
+          "1007302",
+          "0"
+        ]
+      },
+      "oldAdapterTrusted": true
+    },
+    "mainnet": {
+      "nonce": 0,
+      "asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "strategy": "0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b",
+      "vault": "0x0000000000000000000000000000000000000000",
+      "timelock": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "0",
+      "strategyShares": "0",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "base:0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83": true,
+        "arbitrum:0x10DaB1A9BB794A53849D295fF08768345888Ddd9": true
+      },
+      "routes": {
+        "base": {
+          "adapter": "0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "200000000",
+          "updatedAt": "1795974647"
+        }
+      },
+      "sent": {},
+      "oldAdapterTrusted": true
+    }
+  },
+  "stateAfter": {
+    "base": {
+      "nonce": 1,
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "strategy": "0x4cBb4042F79e150F99D3Da4d666e10fdB0711F33",
+      "vault": "0x33c4F5Efc49DCEa72bfA8Fe62e5Cb7B3226d7cB6",
+      "timelock": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "0",
+      "strategyShares": "0",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "arbitrum:0x10DaB1A9BB794A53849D295fF08768345888Ddd9": true,
+        "mainnet:0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4": true
+      },
+      "routes": {
+        "arbitrum": {
+          "adapter": "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+          "dstChainId": "42161",
+          "dstAgent": "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "196000000",
+          "updatedAt": "1790671175"
+        },
+        "mainnet": {
+          "adapter": "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+          "dstChainId": "1",
+          "dstAgent": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "200000000",
+          "updatedAt": "1796065475"
+        }
+      },
+      "sent": {
+        "0x548fd5758f8535d1c8375921b5813b201d68fc065f5e94d4a984266871a938d3": [
+          "0x3a21b0f9bf52a5f009060183ca1cb102c14d5045dca736657c2a8a46ac7b20bc",
+          "42161",
+          "1790671175",
+          "4000000",
+          "4000000",
+          "0"
+        ]
+      },
+      "oldAdapterTrusted": false
+    },
+    "arbitrum": {
+      "nonce": 2,
+      "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "strategy": "0xD211BfFAB29e60c17a2B406B3FAf3d0E29282B71",
+      "vault": "0x0000000000000000000000000000000000000000",
+      "timelock": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "0",
+      "strategyShares": "998632",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "base:0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83": true,
+        "mainnet:0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4": false
+      },
+      "routes": {
+        "base": {
+          "adapter": "0x12a6126507012368c8a4523437f7c3422CBFea0f",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "198992698",
+          "updatedAt": "1796061827"
+        }
+      },
+      "sent": {
+        "0x8ce6064a70e70bd9b81a034d781fed0ff525afa3959fbef9b6b7cfb80b4c2856": [
+          "0x08999361c91e2fe9faa91a1850b300df0ee688f248ac24e22d78ff53449ca4e3",
+          "8453",
+          "1790684311",
+          "2000000",
+          "2000000",
+          "0"
+        ],
+        "0x3c428ce0b5a2441b16a82d69014ea68bf1c4c36fdaa7b089baa71759426ca515": [
+          "0x08999361c91e2fe9faa91a1850b300df0ee688f248ac24e22d78ff53449ca4e3",
+          "8453",
+          "1796061827",
+          "1007302",
+          "1007302",
+          "0"
+        ]
+      },
+      "oldAdapterTrusted": false
+    },
+    "mainnet": {
+      "nonce": 0,
+      "asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "strategy": "0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b",
+      "vault": "0x0000000000000000000000000000000000000000",
+      "timelock": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "0",
+      "strategyShares": "0",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "base:0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83": true,
+        "arbitrum:0x10DaB1A9BB794A53849D295fF08768345888Ddd9": false
+      },
+      "routes": {
+        "base": {
+          "adapter": "0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "200000000",
+          "updatedAt": "1795974647"
+        }
+      },
+      "sent": {},
+      "oldAdapterTrusted": false
+    }
+  }
+}

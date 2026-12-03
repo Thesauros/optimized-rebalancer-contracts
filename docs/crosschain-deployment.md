@@ -275,8 +275,11 @@ the raw calls are listed for reference.
 2. **Spread within each chain.** Call `Rebalancer.rebalance` between providers,
    within their caps.
 3. **Move across chains.** Call `ChainAgent.bridgeOut(routeId, amount, minReceive, rebalanceId)`.
-   Route ids are `keccak256("thesauros.route.v1:<src>-><dst>")`. The relayer
-   delivers; then `allocate` on the destination.
+   Route ids are `keccak256("thesauros.route.v<version>:<src>-><dst>")`, the version
+   taken from the registry's `routeVersions` (1 when absent; `currentRouteId` in
+   `deploy/crosschain/registry.ts`). Route endpoints are permanent, so a replaced
+   adapter gets the next version (C-01). The relayer delivers; then `allocate` on the
+   destination.
 4. **Fund redemptions.** On the hub, `deallocate` + `returnToVault` (the keeper
    does this with `KEEPER_AUTOFUND=true`). From a spoke, `deallocate` +
    `bridgeOut` to the hub, then `returnToVault`.

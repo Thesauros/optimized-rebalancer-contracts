@@ -38,7 +38,7 @@ import { Chain, hubOf, loadChains } from './config';
 import { openTransferIndex, routesOf } from './snapshot';
 import { loadNativeSpokes } from './native';
 import { strategyShareValue } from './strategy-value';
-import { routeId } from '../../deploy/crosschain/registry';
+import { routeId, routeVersion } from '../../deploy/crosschain/registry';
 
 const argv = process.argv.slice(2);
 const flags = new Map<string, string>();
@@ -160,7 +160,7 @@ async function status(chains: Chain[]) {
         (sv.healthy ? '' : `; a provider view fails, value is the readable lower bound${sv.blocked ? ', exits revert until it answers' : ''}`),
     );
     for (const peer of chains.filter((x) => x !== c)) {
-      const r = await agent.getRoute(routeId(c.chainId, peer.chainId));
+      const r = await agent.getRoute(routeId(c.chainId, peer.chainId, routeVersion(c.entry, peer.chainId)));
       if (r.adapter === '0x0000000000000000000000000000000000000000') continue;
       const level = BigInt(r.level) + BigInt(r.refillPerSecond) * BigInt(Math.max(0, now - Number(r.updatedAt)));
       const avail = level > BigInt(r.capacity) ? BigInt(r.capacity) : level;
@@ -249,7 +249,7 @@ async function main() {
       const idle: bigint = await agent.idle();
       const a = amount(rest[2], idle);
       const min = flags.has('min') ? amount(flags.get('min')) : a;
-      const route = routeId(src.chainId, dst.chainId);
+      const route = routeId(src.chainId, dst.chainId, routeVersion(src.entry, dst.chainId));
       const r = await agent.getRoute(route);
       if (r.adapter === '0x0000000000000000000000000000000000000000') throw new Error(`no route ${src.key} -> ${dst.key}`);
       if (a > idle) throw new Error(`${src.key} agent idle is ${usd(idle)} USDC; allocate less or deallocate first`);

@@ -18,9 +18,9 @@
     "EpochVaultLogic": "0xC7927d00ae87C95eA6f4b4046B9019a7174a6c0e",
     "EpochVaultImplementation": "0x8E5D91AF547D78Bc9A1036b41e255d129013539d",
     "EpochVault": "0x33c4F5Efc49DCEa72bfA8Fe62e5Cb7B3226d7cB6",
-    "ChainAgentImplementation": "0x6baa35EcB2d83c80654071362269206DdA2CdCB8",
+    "ChainAgentImplementation": "0x2DB50c1FB71fCCf3FfEEB1DbCF286C9B234395e2",
     "ChainAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
-    "CctpV2Adapter": "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+    "CctpV2Adapter": "0x0b3c511505Cc83c315b8Cd951a5e3FfBF6ADcd96",
     "FluidProvider": "0x7ca72c28Aec15c359cC1e9cFc3021519D02E1304",
     "GauntletPrimeV2MorphoProvider": "0x23bbE424F1B621229c6A237F93D4234B646cf6e7"
   },
@@ -33,8 +33,8 @@
     "TickAccountantImplementation": "0x01f451a78607a3f67b8dbccfbca02a73b9942e44d74cb3d7adbe9695bae01bb1",
     "EpochVaultLogic": "0xcbbc0af46c7f799457d7f7afa2a3035e944c7d42b0f8fc20db700657a538b4ab",
     "EpochVaultImplementation": "0x78b92497708e20558e4e4fc958d945e3a801702c627704f840e6a44ac5bf2b07",
-    "ChainAgentImplementation": "0xe55493176a611f9137ce67c128b581a60c6f868b0d9ef55c116ecad1e5d7b50f",
-    "CctpV2Adapter": "0x0dc30d202e93b188768664e353b1dace0688401b78b5268941aeea2a1f81d0b9",
+    "ChainAgentImplementation": "0x74e4415a4689548fdfcea4dc9048fa7c3e2830eb3674501c7ccf51bd7948dfea",
+    "CctpV2Adapter": "0xaa50886b0f8e78d9e9c98e137accc907d7e385acdc918a5d1223220217b97a34",
     "Strategy#proxy": "0xbd7e24648d71bb3e20be9b95bbc8a23e9a7c21250ca151553300e80c716475a9",
     "ChainAgent#proxy": "0x8ec89006d119dba0d4016d6d36e2e3eb9800ce3a9f2f0a9993eed176fd5f697b",
     "TickAccountant#proxy": "0xac20f891b8f7cea6405432024cef7eedfd337c437504a764864e430653c85560",
@@ -54,9 +54,9 @@
     "EpochVaultLogic": "0x0c1971859eb9c56e7c1f29e345cf7d6453e67dd2d5ebbb9a7530771ce6c259d5",
     "EpochVaultImplementation": "0x0f2f9448cad43da624bcd1f38e53040131994360da71fe996ff4c57330ea81a4",
     "EpochVault": "0x00627c66e205f0adcf18923f960245f7ad6bd76f5d250a888b57e51b00af7e17",
-    "ChainAgentImplementation": "0xa7b6e0c9ebe80a9d4e9384ec6d53f7f0ba68dc7c18e4aabe43076d37015873a9",
+    "ChainAgentImplementation": "0x5dc69acd6331ff146155050e2d26c486aa6500d7703448446a86b89ad61d538c",
     "ChainAgent": "0x9ceb77956cb42e200bd18ab62992cd987618fce37dd0a77c937ac324c143c069",
-    "CctpV2Adapter": "0x9f7a3cd68861203ab3c865fbdc523a4cc4d75d1afaefdc2b1970e93fa0b5e873",
+    "CctpV2Adapter": "0x7372553a5c05db17b627e14ecb723265d3b43d4ffcf6c672fbc2ef857375178b",
     "FluidProvider": "0xdd951cfbd296db61fcba6130b665f3ce681b11feeaca13ec0926751804b1c89a",
     "GauntletPrimeV2MorphoProvider": "0xe095680a9363bbeb0db474ad2f76b7ab4525484df5b8d0a2d324a1f5a21de457"
   },
@@ -112,6 +112,120 @@
       "providerCreationTransactions": {
         "FluidProvider": "0xdd951cfbd296db61fcba6130b665f3ce681b11feeaca13ec0926751804b1c89a",
         "GauntletPrimeV2MorphoProvider": "0xe095680a9363bbeb0db474ad2f76b7ab4525484df5b8d0a2d324a1f5a21de457"
+      }
+    },
+    {
+      "contract": "CctpV2Adapter+ChainAgentImplementation",
+      "operation": "C-01 adapter replacement (audit 2026-12-01, WP3)",
+      "plan": "deployments/plans/crosschain-c01-adapter-replacement-2026-12-01T20-05-04-728Z",
+      "runbook": "changes/crosschain-c01-adapter-replacement/runbook.md",
+      "timelock": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "sender": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "previous": {
+        "CctpV2Adapter": {
+          "address": "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+          "codehash": "0x0dc30d202e93b188768664e353b1dace0688401b78b5268941aeea2a1f81d0b9",
+          "tx": "0x9f7a3cd68861203ab3c865fbdc523a4cc4d75d1afaefdc2b1970e93fa0b5e873"
+        },
+        "ChainAgentImplementation": {
+          "address": "0x6baa35EcB2d83c80654071362269206DdA2CdCB8",
+          "codehash": "0xe55493176a611f9137ce67c128b581a60c6f868b0d9ef55c116ecad1e5d7b50f",
+          "tx": "0xa7b6e0c9ebe80a9d4e9384ec6d53f7f0ba68dc7c18e4aabe43076d37015873a9"
+        }
+      },
+      "v1RouteDisableTxs": [
+        "0xf0689b5fca7f08696b42a3413938461483837227654a448dc06e8423953ab5a0",
+        "0xc667b2139b469947b151e2e642bc7b0d4b3da54b897dea18e39ecb4a8cc45f28"
+      ],
+      "implementationDeployTx": "0x5dc69acd6331ff146155050e2d26c486aa6500d7703448446a86b89ad61d538c",
+      "upgradeTx": "0xe2095d7ce197b7145ca76065c2cb2260fc58d755c2aec3a1781a5d47c05297a5",
+      "upgradeBlock": 64825732,
+      "upgradeTimestamp": "2026-12-01T20:05:22Z",
+      "oldAdapterDisableTx": "0xa302f757c8fa327923645d6e86cc30fa375e29ece98f842574953174a5598da6",
+      "adapterDeployTx": "0x7372553a5c05db17b627e14ecb723265d3b43d4ffcf6c672fbc2ef857375178b",
+      "adapterSetupTxs": [
+        "0x622cd953a8c75845a9d1b4f0b1ab7a8d544b00f52d5d4841471b838123d820e4",
+        "0xb6d8cbaabb2d30953098f7555f47dd32282a15cd011a43f765061fa466775608",
+        "0xf549c6f380a4c8d0daf8e883701a7a5c11b54c3bd9721ace5a5f6168612e5986"
+      ],
+      "timelockOperations": [
+        {
+          "description": "stop trusting the old adapter 0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+          "target": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "signature": "setAdapter(address,bool)",
+          "args": [
+            "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+            "false"
+          ],
+          "operationId": "0x0e4ac644d5a5c736574f087aeaf1dc4627bb2c2bca40bffa1413c9660d57d289",
+          "eta": 1796245496,
+          "queueTx": "0x551f98d57f4197d697cc926191a023ef3e2c462d1dbd0db263e3fdfe95c1ec1b",
+          "queueBlock": 64826119,
+          "executionTx": "0x3fd9d0a1c83fc22443decd21345ceccd8192e15de33e15cb4ec8458b098d7352",
+          "executionBlock": 65277798
+        },
+        {
+          "description": "trust the new adapter 0x0b3c511505Cc83c315b8Cd951a5e3FfBF6ADcd96",
+          "target": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "signature": "setAdapter(address,bool)",
+          "args": [
+            "0x0b3c511505Cc83c315b8Cd951a5e3FfBF6ADcd96",
+            "true"
+          ],
+          "operationId": "0x171ca1c127834e66e883267c6676744ce0ccd0b5d62c5d2933622d5b8353592b",
+          "eta": 1796245496,
+          "queueTx": "0xb8080bd3bbc825e22ae7f921cbf9b7651a933cb141ca5e2a273eccbf69709052",
+          "queueBlock": 64826129,
+          "executionTx": "0xb01dbc6a31b759d716a6c60d456bdca9f04108c962ddb206211b3bd52f94385c",
+          "executionBlock": 65277808
+        },
+        {
+          "description": "route base -> arbitrum v2 0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866 through the new adapter, stand limits",
+          "target": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "signature": "addRoute(bytes32,address,uint64,address,uint16,uint128,uint128,uint128)",
+          "args": [
+            "0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866",
+            "0x0b3c511505Cc83c315b8Cd951a5e3FfBF6ADcd96",
+            "42161",
+            "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+            "10",
+            "100000000",
+            "200000000",
+            "2314"
+          ],
+          "operationId": "0x086b387664d828731a2dd968106eae142aeba2692962fbe054af18a1f366e1b9",
+          "eta": 1796245496,
+          "queueTx": "0x8bacb372e398d984f12baf541de545764f8ddcfcac25575c97100baa689af690",
+          "queueBlock": 64826139,
+          "executionTx": "0xf9ef7480db159a600bb1429b542539e107616fb70613b7a8a138230db1e9d28b",
+          "executionBlock": 65277821
+        },
+        {
+          "description": "route base -> mainnet v2 0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51 through the new adapter, stand limits",
+          "target": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "signature": "addRoute(bytes32,address,uint64,address,uint16,uint128,uint128,uint128)",
+          "args": [
+            "0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51",
+            "0x0b3c511505Cc83c315b8Cd951a5e3FfBF6ADcd96",
+            "1",
+            "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+            "10",
+            "100000000",
+            "200000000",
+            "2314"
+          ],
+          "operationId": "0xa7d2418163f5045c9200c5a58cf1636cca78323ad18b6b24e9f8cbceaccd6625",
+          "eta": 1796245496,
+          "queueTx": "0x29e5b899d5d9bd688423a22b6cce460a596fb34be6eadc5a2de7109ec431172e",
+          "queueBlock": 64826149,
+          "executionTx": "0xc43ce5bc4780b439de00aae8334cda36ce482becba6f9778372108e1c5312d79",
+          "executionBlock": 65277828
+        }
+      ],
+      "executionTimestamp": "2026-12-02T21:12:21Z",
+      "routeVersions": {
+        "1": 2,
+        "42161": 2
       }
     }
   ]

@@ -11,7 +11,7 @@
  * then prints what it would do and exits (see --plan in the runbook).
  */
 import { ethers } from 'hardhat';
-import { NETWORKS, identities, routeId, strategyProviders } from './registry';
+import { NETWORKS, currentRouteId, identities, strategyProviders, trustsPeer } from './registry';
 import {
   EXECUTOR_ROLE,
   GUARDIAN_ROLE,
@@ -52,6 +52,10 @@ async function main() {
     await send('ChainAgent.setAdapter', agent.setAdapter(c.CctpV2Adapter, true));
   }
   for (const { peerKey, peer, pm } of peerDeployments) {
+    if (!trustsPeer(entry, peer)) {
+      console.log(`  - ${peerKey}: spoke <-> spoke, no peer, remote or route (CFG-9)`);
+      continue;
+    }
     const remote = await adapter.remotes(peer.chainId);
     if (!remote.set || remote.adapter.toLowerCase() !== pm.contracts.CctpV2Adapter.toLowerCase() || Number(remote.domain) !== peer.cctp.domain) {
       await send(`CctpV2Adapter.setRemote(${peerKey})`, adapter.setRemote(peer.chainId, peer.cctp.domain, pm.contracts.CctpV2Adapter));
@@ -64,7 +68,7 @@ async function main() {
       console.log(`  - no route ${key} -> ${peerKey} in the registry (receive-only)`);
       continue;
     }
-    const rid = routeId(entry.chainId, peer.chainId);
+    const rid = currentRouteId(entry, peer.chainId);
     const route = await agent.getRoute(rid);
     if (route.adapter === ethers.ZeroAddress) {
       await send(
@@ -75,7 +79,7 @@ async function main() {
       route.dstAgent.toLowerCase() !== pm.contracts.ChainAgent.toLowerCase() ||
       route.adapter.toLowerCase() !== c.CctpV2Adapter.toLowerCase()
     ) {
-      throw new Error(`route ${key}->${peerKey} exists with different endpoints; endpoints are permanent, use a new route id`);
+      throw new Error(`route ${key}->${peerKey} (${rid}) exists with different endpoints; endpoints are permanent, bump routeVersions in the registry`);
     } else if (
       route.maxPerTransfer !== limits.maxPerTransfer ||
       route.capacity !== limits.capacity ||

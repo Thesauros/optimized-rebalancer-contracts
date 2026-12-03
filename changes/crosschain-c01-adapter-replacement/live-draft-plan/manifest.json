@@ -1,0 +1,53 @@
+{
+  "change": "crosschain-c01-adapter-replacement",
+  "generatedAt": "2026-12-01T16:54:40.123Z",
+  "status": "DRAFT_NOT_SIGNABLE",
+  "mode": "READ_ONLY_NO_SIGNING_NO_BROADCAST",
+  "profile": "stand",
+  "blockers": [
+    "base: WP1 (CFG-1): governance EOA carries code 0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b on base; clear the EIP-7702 delegation first",
+    "base: new ChainAgent implementation not deployed yet (step 2 needs its address)",
+    "base: new CctpV2Adapter not deployed yet (steps 4-5 need its address)",
+    "arbitrum: WP1 (CFG-1): governance EOA carries code 0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b on arbitrum; clear the EIP-7702 delegation first",
+    "arbitrum: new ChainAgent implementation not deployed yet (step 2 needs its address)",
+    "arbitrum: new CctpV2Adapter not deployed yet (steps 4-5 need its address)",
+    "mainnet: new ChainAgent implementation not deployed yet (step 2 needs its address)",
+    "mainnet: new CctpV2Adapter not deployed yet (steps 4-5 need its address)"
+  ],
+  "order": [
+    "All chains: step 1 (contain), then wait until every in-flight transfer is received",
+    "All chains: step 2, then step 3 (old adapters can no longer book receipts)",
+    "All chains: deploy the new adapter; regenerate with all three --adapter-<chain>; step 4 on every chain",
+    "All chains: step 5 queue; after the delay step 5 execute; then one small real round trip hub -> spoke -> hub per spoke",
+    "Then update deployments/*/crosschain.json and the registry route versions (afterExecution)"
+  ],
+  "build": {
+    "implementation": {
+      "contract": "contracts/crosschain/ChainAgent.sol:ChainAgent",
+      "compiler": "0.8.33+commit.64118f21",
+      "evmVersion": "paris",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "metadataHash": "0xe3977df1073bb68ae5857275437f89ce7cd93f83de29e6923ed96594c604d5e6",
+      "creationHash": "0x715c91bed54cc351d42cc6facb96520187d9395936a2952fb9b057ce448b9508",
+      "sources": 19
+    },
+    "adapter": {
+      "contract": "contracts/crosschain/bridges/CctpV2Adapter.sol:CctpV2Adapter",
+      "compiler": "0.8.33+commit.64118f21",
+      "evmVersion": "paris",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "metadataHash": "0xd8d81de251cd98f25f7af3af5699fa2a6bf47a1a034513e92aad4f7247c75fc6",
+      "creationHash": "0x7fd6e14eb25d4711747497243399f6f3ed98558085310ba87bedd7e8dde45524",
+      "sources": 8
+    }
+  },
+  "sourceCommit": "0f1f1421933993642f1fc48e79c6977fda1eeddc",
+  "workingTreeDirty": false,
+  "preparationScriptHash": "0xf020128c106b730e81f17a2aa9c69c17ea36af08362076e94c7f9e36fd82c895"
+}

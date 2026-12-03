@@ -1,6 +1,6 @@
 import { Contract, getAddress, Interface, ZeroAddress } from 'ethers';
 import { SOLANA, type SolanaManifest } from '../../../deploy/crosschain/native-registry';
-import { routeId } from '../../../deploy/crosschain/registry';
+import { routeId, routeVersion } from '../../../deploy/crosschain/registry';
 import { CHAIN_AGENT, TICK_ACCOUNTANT } from '../abi';
 import type { Chain } from '../config';
 import { nativeRouteLimits, type NativeRouteLimits } from './prepare';
@@ -27,7 +27,7 @@ export async function planHubActivation(
   const accountant = new Contract(accountantAddress, TICK_ACCOUNTANT, hub.provider);
   const agent = new Contract(manifest.hubAgent, CHAIN_AGENT, hub.provider);
   const nativeId = SOLANA.accountingId;
-  const id = routeId(hub.chainId, nativeId);
+  const id = routeId(hub.chainId, nativeId, routeVersion(hub.entry, nativeId));
   const at = { blockTag: await hub.provider.getBlockNumber() };
   const [chainIds, alreadyAgent, alreadyPeer, alreadyAdapter, route] = await Promise.all([
     accountant.chainIds(at) as Promise<bigint[]>,

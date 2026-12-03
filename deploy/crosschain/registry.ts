@@ -67,6 +67,15 @@ export interface NetworkEntry {
   };
   /** Outbound route limits towards each peer chain id. */
   routes: Record<string, RouteLimits>;
+  /**
+   * Route id version per destination chain id; a missing entry is version 1.
+   * `ChainAgent.addRoute` never reuses an id and route endpoints (adapter,
+   * destination agent) are permanent, so replacing an endpoint means adding a
+   * route under the next version and bumping it here once that route is live
+   * (C-01 adapter replacement: scripts/prepare-c01-adapter-replacement.ts).
+   * Every tool reads the id through `currentRouteId`.
+   */
+  routeVersions?: Record<string, number>;
   /** Confirmation depth used by off-chain services when picking reference blocks. */
   confirmations: number;
 }
@@ -144,6 +153,7 @@ const ALL_NETWORKS: Record<string, NetworkEntry> = {
       },
     },
     routes: { '1': DEFAULT_ROUTE, '42161': DEFAULT_ROUTE, '143': DEFAULT_ROUTE },
+    routeVersions: { '1': 2, '42161': 2 },
     confirmations: 10,
   },
   arbitrum: {
@@ -184,6 +194,7 @@ const ALL_NETWORKS: Record<string, NetworkEntry> = {
       },
     },
     routes: { '8453': DEFAULT_ROUTE },
+    routeVersions: { '8453': 2 },
     confirmations: 20,
   },
   mainnet: {
@@ -243,6 +254,7 @@ const ALL_NETWORKS: Record<string, NetworkEntry> = {
       },
     },
     routes: { '8453': DEFAULT_ROUTE },
+    routeVersions: { '8453': 2 },
     // 12 blocks x 12 s = 2.4 min behind the head, for ordinary short reorgs.
     // Bridged funds do not depend on it: CCTP attests a burn only after
     // Ethereum finality (64 blocks).
@@ -527,8 +539,31 @@ export function entryByChainId(chainId: bigint): [string, NetworkEntry] {
   return found;
 }
 
-export function routeId(srcChainId: bigint, dstChainId: bigint): string {
-  // stable, human-derivable id: keccak256("thesauros.route.v1:<src>-><dst>")
+/**
+ * Stable, human-derivable route id: keccak256("thesauros.route.v<version>:<src>-><dst>").
+ * Version 1 is the id every route was created with; it must stay byte-identical.
+ */
+export function routeId(srcChainId: bigint, dstChainId: bigint, version = 1): string {
+  if (!Number.isSafeInteger(version) || version < 1) throw new Error(`invalid route version ${version}`);
   const { id } = require('ethers') as typeof import('ethers');
-  return id(`thesauros.route.v1:${srcChainId}->${dstChainId}`);
+  return id(`thesauros.route.v${version}:${srcChainId}->${dstChainId}`);
+}
+
+/** The registry's current route version from `entry` to `dstChainId` (1 when not set). */
+export function routeVersion(entry: NetworkEntry, dstChainId: bigint): number {
+  return entry.routeVersions?.[dstChainId.toString()] ?? 1;
+}
+
+/** The id tools must use for the route from `entry` to `dstChainId`. */
+export function currentRouteId(entry: NetworkEntry, dstChainId: bigint): string {
+  return routeId(entry.chainId, dstChainId, routeVersion(entry, dstChainId));
+}
+
+/**
+ * Whether two agents trust each other (peer + adapter remote). Only hub <-> spoke
+ * pairs do: spokes never route to each other, and a spoke <-> spoke peer only widens
+ * the origins a forged message can claim (audit CFG-9, removed with C-01).
+ */
+export function trustsPeer(a: NetworkEntry, b: NetworkEntry): boolean {
+  return a.chainId !== b.chainId && (a.role === 'hub' || b.role === 'hub');
 }

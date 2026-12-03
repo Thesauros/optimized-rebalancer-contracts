@@ -23,7 +23,7 @@ import { checkDeployment } from './checks/deployment';
 import { TRANSFER_INDEX_FILE, TransferIndex, openTransferIndex, routesOf, verifyTick } from './snapshot';
 import { loadNativeSpokes } from './native';
 import { readableTotalAssets, strategyShareValue } from './strategy-value';
-import { routeId } from '../../deploy/crosschain/registry';
+import { routeId, routeVersion } from '../../deploy/crosschain/registry';
 import { EventCache, log, loop, serveStatus, telegram } from './util';
 
 // governance history is read once and then incrementally: a provider that caps
@@ -264,7 +264,7 @@ export async function runChecks(chains: Chain[], index: TransferIndex, verified:
       }
     }
     for (const [peerKey, peer] of chains.filter((x) => x.key !== c.key).map((x) => [x.key, x] as const)) {
-      const route = await agent.getRoute(routeId(c.chainId, peer.chainId));
+      const route = await agent.getRoute(routeId(c.chainId, peer.chainId, routeVersion(c.entry, peer.chainId)));
       if (route.adapter === '0x0000000000000000000000000000000000000000') continue;
       const level = Math.min(Number(route.capacity), Number(route.level) + (now - Number(route.updatedAt)) * Number(route.refillPerSecond));
       const pct = Number(route.capacity) === 0 ? 0 : (level / Number(route.capacity)) * 100;

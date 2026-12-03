@@ -5,7 +5,7 @@
  */
 import { Contract, Provider, ZeroAddress, getAddress, id, keccak256 } from 'ethers';
 import { ACCESS, ADAPTER, ADMIN_ROLE, CHAIN_AGENT, EPOCH_VAULT, MORPHO_V2_VAULT, OWNABLE, PROVIDER, PROVIDER_MANAGER, STRATEGY, TICK_ACCOUNTANT, TIMELOCK } from '../abi';
-import { NETWORKS, NetworkEntry, providerLabels, routeId, strategyProviders } from '../../../deploy/crosschain/registry';
+import { NETWORKS, NetworkEntry, currentRouteId, providerLabels, routeId, routeVersion, strategyProviders, trustsPeer } from '../../../deploy/crosschain/registry';
 import { loadNativeSpokes } from '../native';
 
 const EXECUTOR_ROLE = id('EXECUTOR_ROLE');
@@ -133,11 +133,17 @@ export async function checkDeployment(
       continue;
     }
     const r = await adapter.remotes(peer.chainId);
+    if (!trustsPeer(entry, peer)) {
+      // CFG-9: spokes must not trust each other
+      check(!r.set, `no adapter remote ${peerKey} (spoke <-> spoke)`, r.set ? `${r.adapter} domain ${r.domain}` : undefined);
+      check(!(await agent.isPeer(peer.chainId, pm.contracts.ChainAgent)), `no agent peer ${peerKey} (spoke <-> spoke)`);
+      continue;
+    }
     check(r.set && eq(r.adapter, pm.contracts.CctpV2Adapter) && Number(r.domain) === peer.cctp.domain, `adapter remote ${peerKey}`, `${r.adapter} domain ${r.domain}`);
     check(await agent.isPeer(peer.chainId, pm.contracts.ChainAgent), `agent peer ${peerKey}`);
     const limits = entry.routes[peer.chainId.toString()];
     if (limits) {
-      const route = await agent.getRoute(routeId(entry.chainId, peer.chainId));
+      const route = await agent.getRoute(currentRouteId(entry, peer.chainId));
       check(
         eq(route.adapter, c.CctpV2Adapter) && eq(route.dstAgent, pm.contracts.ChainAgent) && route.enabled && BigInt(route.maxPerTransfer) === limits.maxPerTransfer && BigInt(route.capacity) === limits.capacity,
         `route ${key}->${peerKey}`,
@@ -234,7 +240,7 @@ export async function checkDeployment(
       check(await accountant.isAgent(spoke.chainId,alias),`accountant agent ${spoke.key}`);
       check(await agent.isPeer(spoke.chainId,alias),`hub native peer ${spoke.key}`);
       check(await agent.isAdapter(spoke.manifest.hubAdapter),`hub native adapter ${spoke.key}`);
-      const route = await agent.getRoute(routeId(entry.chainId,spoke.chainId));
+      const route = await agent.getRoute(routeId(entry.chainId,spoke.chainId,routeVersion(entry,spoke.chainId)));
       check(eq(route.dstAgent,alias) && eq(route.adapter,spoke.manifest.hubAdapter),`hub native route ${spoke.key}`);
     }
     const fees = await accountant.getFees();

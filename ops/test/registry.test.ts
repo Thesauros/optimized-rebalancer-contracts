@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { NETWORKS, hubEntry, providerLabels, strategyProviders } from '../../deploy/crosschain/registry';
+import { id } from 'ethers';
+import { NETWORKS, currentRouteId, hubEntry, providerLabels, routeId, routeVersion, strategyProviders, trustsPeer } from '../../deploy/crosschain/registry';
 import { chainConfigs } from '../../utils/constants';
 
 const deployments = path.join(__dirname, '..', '..', 'deployments');
@@ -172,4 +173,47 @@ test('Arbitrum expansion preserves legacy venues and uses distinct native-USDC s
   assert.notEqual(arb.strategy.morphoV2Vault, NETWORKS.base.strategy.morphoV2Vault);
   assert.equal(arb.strategy.capsBps.Fluid, 3000);
   assert.equal(arb.strategy.capsBps.GauntletPrimeV2Morpho, 2000);
+});
+
+test('v1 route ids stay byte-identical to the ids live on chain (C-01 / CFG-10)', () => {
+  // read from ChainAgent.getRoute on Base, Arbitrum and Ethereum on 2026-12-01
+  const live: [bigint, bigint, string][] = [
+    [8453n, 42161n, '0x3a21b0f9bf52a5f009060183ca1cb102c14d5045dca736657c2a8a46ac7b20bc'],
+    [8453n, 1n, '0x7b80d03cfd464c88e3d622ec7981125d9c3191854dadb0fe313fc5a740427da5'],
+    [42161n, 8453n, '0x08999361c91e2fe9faa91a1850b300df0ee688f248ac24e22d78ff53449ca4e3'],
+    [1n, 8453n, '0xd65c6b8f7a023256a37c89de4a81e3bd6d0e3022995e0c5d445b79407fb215a7'],
+  ];
+  for (const [src, dst, id] of live) {
+    assert.equal(routeId(src, dst), id, `default version ${src}->${dst}`);
+    assert.equal(routeId(src, dst, 1), id, `explicit v1 ${src}->${dst}`);
+  }
+  // the version is part of the hashed string, nothing else changes
+  assert.equal(routeId(8453n, 42161n, 2), id('thesauros.route.v2:8453->42161'));
+  assert.notEqual(routeId(8453n, 42161n, 2), routeId(8453n, 42161n, 1));
+  for (const bad of [0, -1, 1.5, Number.NaN]) assert.throws(() => routeId(1n, 8453n, bad), /invalid route version/);
+});
+
+test('tools read the registry route version; a missing version is v1', () => {
+  for (const net of Object.values(NETWORKS)) {
+    for (const dst of Object.keys(net.routes)) {
+      assert.equal(routeVersion(net, BigInt(dst)), net.routeVersions?.[dst] ?? 1);
+      assert.equal(currentRouteId(net, BigInt(dst)), routeId(net.chainId, BigInt(dst), routeVersion(net, BigInt(dst))));
+    }
+  }
+  const bumped = { ...NETWORKS.arbitrum, routeVersions: { '8453': 2 } };
+  assert.equal(currentRouteId(bumped, 8453n), routeId(42161n, 8453n, 2));
+  const unversioned = { ...NETWORKS.arbitrum, routeVersions: undefined };
+  assert.equal(currentRouteId(unversioned, 8453n), routeId(42161n, 8453n, 1));
+});
+
+test('only hub <-> spoke pairs trust each other (CFG-9)', () => {
+  const [, hub] = hubEntry();
+  for (const a of Object.values(NETWORKS)) {
+    assert.equal(trustsPeer(a, a), false, 'never itself');
+    for (const b of Object.values(NETWORKS)) {
+      if (a === b) continue;
+      assert.equal(trustsPeer(a, b), a === hub || b === hub, `${a.chainId} <-> ${b.chainId}`);
+      assert.equal(trustsPeer(a, b), trustsPeer(b, a), 'symmetric');
+    }
+  }
 });
