@@ -59,7 +59,7 @@ live deployment. Nothing was broadcast to any network.
 | OPS-1 | NAV engine treats any `BridgeIn` with the same id as the delivery | High | Fixed |
 | SOL-1 | Retiring a lower-index Kamino strategy strands every higher-index one | High | Fixed |
 | SOL-2 | Permissionless `Observe` can mark a healthy reserve "unknown" and halt hub NAV | High | Fixed |
-| SOL-3 | One unreadable Kamino reserve freezes all Solana capital; tolerance does not work on-chain | High | Open (pre-activation blocker) |
+| SOL-3 | One unreadable Kamino reserve freezes all Solana capital; tolerance does not work on-chain | High | Fixed in code on `fix/solana-sol3-dead-reserve` (not deployed; `cargo build-sbf` in CI pending) |
 | HUB-1 | Overdue (possibly lost) in-flight value is paid out in full to exiters | Medium | Fixed |
 | OPS-2 | Persisted transfer index has no integrity; keyless services can write it | Medium | Open (narrowed by OPS-1) |
 | OPS-3 | Single RPC per chain, no spoke freshness bound, verifier shares the RPC | Medium | Open |
@@ -192,6 +192,14 @@ Full write-up, live addresses, PoC table and the live-remediation order: **[C01-
   redeem refreshes internally) and rely on measured deltas; a timelocked oracle-update and a
   "retire with write-off" path; NAV writes an unreadable position down (bid 0, last offer) like the
   EVM unhealthy-provider rule instead of halting every chain.
+- Fix (branch `fix/solana-sol3-dead-reserve`): guardian-instant `set_unreadable` (governance-only
+  clear, owner decision D1); a marked strategy gets no CPI and is checkpointed as `units`,
+  `value = 0`, `observation_failed = true`; the host-only tolerance is removed and the harness now
+  aborts the instruction on any failed CPI; governance `write_off_strategy` and
+  `set_strategy_oracles` exits; Deallocate pre-refresh dropped after reading the deployed klend
+  (`686913e`, release v1.28.0: `handler_redeem_reserve_collateral` calls `refresh_reserve(.., None, ..)`
+  before `redeem_reserve_collateral`'s staleness check); ops NAV applies bid 0 / previous offer.
+  Regression: `audit_sol3_fixed_*` (Rust), `SOL-3 fixed: …` (ops).
 
 ### 5.2 Medium
 

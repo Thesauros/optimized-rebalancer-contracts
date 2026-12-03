@@ -133,6 +133,22 @@ the reference block, a provider's balance view failed. Then:
 This keeps entries from being priced against an incomplete NAV, and keeps Ticks
 flowing: a failing view on one chain does not stop the vault's NAV.
 
+**Unreadable Solana strategy.** A native Kamino position (`kind` 1, `chainId`
+= the Solana accounting id, `strategy` = the reserve alias) whose checkpoint
+entry has `observation_failed = true` is valued by the same rule. The program
+writes that flag only for a strategy the guardian or governance marked
+unreadable; it then makes no Kamino call, records the cToken `units` and
+`value = 0` (AUDIT-SOL-3, `docs/solana-kamino.md`). So:
+
+* `valueBid = 0`, the readable lower bound;
+* `valueOffer = max(0, the same position's valueOffer in the previous accepted
+  Tick)`;
+* the position is reported as unhealthy.
+
+A flagged entry with a non-zero `value` is not something the program writes; the
+cut fails closed. Once governance writes the strategy off it is retired, its
+entry is a permanent zero and it leaves the snapshot.
+
 **Rewards** of any kind are recognized only after they have been swapped into
 the vault asset and are held as idle. The same rule applies on both sides (bid
 and offer).

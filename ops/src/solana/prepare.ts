@@ -143,6 +143,8 @@ export async function prepareNative(spoke: SolanaSpoke, config: NativePreparatio
       oracles,
       cap: strategyCap,
       retired: false,
+      unreadable: false,
+      writtenOff: 0n,
     });
     instructions.push(
       createAssociatedTokenAccountIdempotentInstruction(governance, collateral, spoke.agent, collateralMint),
@@ -162,8 +164,11 @@ export async function prepareNative(spoke: SolanaSpoke, config: NativePreparatio
           collateral.toBuffer(),
           ...oracles.map((p) => p.toBuffer()),
           u64(strategyCap),
-          // A new strategy is always live; only governance retires one.
+          // A new strategy is always live, readable and has nothing written off;
+          // the program rejects anything else (`add_strategy`).
           Buffer.from([0]),
+          Buffer.from([0]),
+          u64(0n),
         ]),
       }),
     );

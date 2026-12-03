@@ -14,7 +14,13 @@ export interface NativeSpoke {
   accountingAlias?: string;
   sync(index: TransferIndex): Promise<void>;
   referenceAt(timestamp: number, ceiling?: number): Promise<ChainRef>;
-  positionsAt(slot: number): Promise<Position[]>;
+  /**
+   * `prevOffers` (by `positionKey`) and `unhealthy` follow the EVM
+   * `positionsAt` contract: a position the spoke cannot price is valued at its
+   * readable bound and offered at the previous accepted offer, and is listed in
+   * `unhealthy` (docs/nav-reproduction.md, *Unhealthy strategy*).
+   */
+  positionsAt(slot: number, prevOffers?: Map<string, bigint>, unhealthy?: string[]): Promise<Position[]>;
   sentAt(transferId: string, slot: number): Promise<InFlight>;
   referenceHash(slot: number): Promise<string>;
 }

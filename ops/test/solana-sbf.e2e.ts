@@ -33,6 +33,7 @@ import {
   receiveAccounts,
   receiveData,
   retireStrategyInstruction,
+  setUnreadableInstruction,
 } from '../src/solana/instructions';
 import { KAMINO_PROGRAM, kaminoAdapter, meta, TOKEN_PROGRAM } from '../src/solana/kamino';
 import { SolanaSpoke } from '../src/solana/spoke';
@@ -294,6 +295,8 @@ async function main() {
     oracles: [KAMINO_PROGRAM, KAMINO_PROGRAM, KAMINO_PROGRAM, KAMINO_PROGRAM],
     cap: 100_000_000n,
     retired: false,
+    unreadable: false,
+    writtenOff: 0n,
   };
   try {
     let ready = false;
@@ -358,7 +361,9 @@ async function main() {
       collateral.toBuffer(),
       ...strategy.oracles.map((o) => o.toBuffer()),
       u64(strategy.cap),
-      Buffer.from([0]),
+      Buffer.from([0]), // retired
+      Buffer.from([0]), // unreadable
+      u64(0n), // written off
     ]);
     await send([
       new TransactionInstruction({
@@ -651,22 +656,23 @@ async function main() {
         'PASS deployed Circle CCTP V2 bytecode in local VM: native PDA burn, real secp256k1 attestation, authenticated receive during pause, replay/forgery rejection, balance conservation and governance write-down',
       );
     }
-    // A reserve this program can no longer read must not brick an observation:
-    // the position is flagged unknown instead of being silently priced at zero,
-    // and the observation still lands while the agent is paused.
-    const dead = await state(),
-      unreadable = {
-        ...strategy,
-        oracles: [PublicKey.default, PublicKey.default, PublicKey.default, PublicKey.default],
-      };
+    // AUDIT-SOL-3: a reserve this program can no longer read is marked unreadable
+    // by the guardian (payer here). It then gets no CPI at all: the position is
+    // flagged unknown instead of being priced, and the observation still lands
+    // while the agent is paused. Only governance clears the mark.
+    await send([setUnreadableInstruction(program, agent, payer.publicKey, 0, true)]);
+    const dead = await state();
     assert.equal(dead.strategies[0].retired, false);
+    assert.equal(dead.strategies[0].unreadable, true);
     await send([
-      executeInstruction(program, agent, idle, payer.publicKey, dead.sequence, [unreadable], Buffer.from([0])),
+      executeInstruction(program, agent, idle, payer.publicKey, dead.sequence, dead.strategies, Buffer.from([0])),
     ]);
     cp = decodeCheckpoint((await c.getAccountInfo(checkpointPda(program, agent, dead.sequence), 'confirmed'))!.data);
     assert.equal(cp.positions[0].reserve.toBase58(), reserve.toBase58());
     assert.equal(cp.positions[0].observationFailed, true);
     assert.equal(cp.positions[0].value, 0n);
+    await send([setUnreadableInstruction(program, agent, payer.publicKey, 0, false)]);
+    assert.equal((await state()).strategies[0].unreadable, false);
     // Governance retires the now-empty strategy. Its observation tail then
     // carries only the Kamino executable, and the checkpoint keeps the slot so
     // history stays positionally bound to the registered strategy set.
@@ -685,7 +691,7 @@ async function main() {
     assert.equal(cp.positions[0].value, 0n);
     assert.equal(cp.positions[0].observationFailed, false);
     console.log(
-      'PASS real SBF/SPL CPI: upgrade-authority initialize and squatting rejection, observe, deposit, full redeem, principal conservation, executor authorization, minimum-output rollback, pause and unwind, recipient pinning, unreadable-reserve tolerance and governance strategy retirement',
+      'PASS real SBF/SPL CPI: upgrade-authority initialize and squatting rejection, observe, deposit, full redeem, principal conservation, executor authorization, minimum-output rollback, pause and unwind, recipient pinning, guardian-marked unreadable reserve without CPI and governance strategy retirement',
     );
   } finally {
     validator.kill('SIGTERM');

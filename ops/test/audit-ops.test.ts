@@ -95,7 +95,7 @@ interface Sent {
  * Base (hub), Arbitrum and Ethereum. Agents hold only idle USDC (no strategy
  * shares), the vault checkpoint holds `hubCash`, nothing pending, no liabilities.
  */
-function world(opts: { arbitrumHead?: number; arbitrumOffset?: number } = {}) {
+function world(opts: { arbitrumHead?: number; arbitrumOffset?: number; extraChainIds?: bigint[] } = {}) {
   const specs: Spec[] = [
     { key: 'base', chainId: 8453n, role: 'hub', blockTime: 2, head: 10_000, confirmations: 10 },
     { key: 'arbitrum', chainId: 42161n, role: 'spoke', blockTime: 1, head: opts.arbitrumHead ?? 30_000, offset: opts.arbitrumOffset, confirmations: 20 },
@@ -129,7 +129,7 @@ function world(opts: { arbitrumHead?: number; arbitrumOffset?: number } = {}) {
     provider.register(strategy, ['function balanceOf(address) view returns (uint256)'], () => [0n]);
     if (s.role === 'hub') {
       provider.register(addr(0x4000), TICK_ACCOUNTANT, (fn) => {
-        if (fn === 'chainIds') return [[1n, 8453n, 42161n]];
+        if (fn === 'chainIds') return [[1n, 8453n, 42161n, ...(opts.extraChainIds ?? [])]];
         if (fn === 'lastTickId') return [5n];
         if (fn === 'config') return [[300n, 480n, 7200n, 3600n, 10n ** 16n, 10n ** 15n, 25n * 10n ** 16n, 0n]];
         throw new Error(`unexpected accountant call ${fn}`);
@@ -347,4 +347,82 @@ test('O1/abi fixed: the index keeps a receipt\'s source and keys it per chain', 
   assert.equal(r.srcChainId, 8453n);
   assert.equal(r.srcAgent!.toLowerCase(), w.byKey('base').manifest.contracts.ChainAgent.toLowerCase());
   assert.equal(index.deliveries(routesOf(w.chains)).get(X)?.chainKey, 'arbitrum');
+});
+
+// AUDIT-SOL-3 FIXED. On `0e40b3f` a Solana checkpoint position with
+// `observationFailed` made `SolanaSpoke.positionsAt` throw, so buildSnapshot
+// failed and NAV halted on EVERY chain. The program now writes the flag only for
+// a strategy the guardian marked unreadable (no CPI, value 0), and NAV applies the
+// EVM unhealthy-strategy rule: bid 0, offer = the previous accepted offer.
+test('SOL-3 fixed: a Solana position flagged unreadable is valued bid 0 / previous offer and the snapshot builds', async () => {
+  const { PublicKey } = require('@solana/web3.js') as typeof import('@solana/web3.js');
+  const { SOLANA } = require('../../deploy/crosschain/native-registry') as typeof import('../../deploy/crosschain/native-registry');
+  const { SolanaSpoke } = require('../src/solana/spoke') as typeof import('../src/solana/spoke');
+  const { aliasOf, decodeCheckpoint, discriminator, u64 } = require('../src/solana/codec') as typeof import('../src/solana/codec');
+  const { positionKey } = require('../src/snapshot') as typeof import('../src/snapshot');
+  const pk = (n: number) => new PublicKey(Buffer.alloc(32, n));
+  const program = pk(9),
+    seed = Buffer.alloc(32, 10),
+    agent = PublicKey.findProgramAddressSync([Buffer.from('agent'), seed], program)[0],
+    idle = PublicKey.findProgramAddressSync([Buffer.from('idle'), agent.toBuffer()], program)[0],
+    reserve = pk(1);
+  const spoke = new SolanaSpoke({} as any, {
+    family: 'solana',
+    network: SOLANA.network,
+    program: program.toBase58(),
+    seed: `0x${seed.toString('hex')}`,
+    agent: agent.toBase58(),
+    idle: idle.toBase58(),
+    hubAdapter: `0x${'11'.repeat(20)}`,
+    hubAgent: `0x${'22'.repeat(20)}`,
+    maxCheckpointAgeSeconds: 120,
+    strategies: [{ protocol: 'kamino-lending', reserve: reserve.toBase58(), market: pk(2).toBase58() }],
+  });
+  // the hub reference is Base block 9_990 (head 10_000 minus 10 confirmations)
+  const refTime = G + 9_990 * 2;
+  const checkpoint = (failed: number, value: bigint) =>
+    decodeCheckpoint(
+      Buffer.concat([
+        discriminator('account:Checkpoint'),
+        agent.toBuffer(),
+        u64(0n), u64(500n), u64(BigInt(refTime - 10)), u64(3n * ONE_USDC),
+        Buffer.from([1, 0, 0, 0]),
+        reserve.toBuffer(), u64(5n * ONE_USDC), u64(value), Buffer.from([failed]),
+        Buffer.from([0]), Buffer.alloc(32), u64(0n), u64(0n), u64(0n),
+      ]),
+    );
+  spoke.checkpoints.push(checkpoint(1, 0n));
+  spoke.blockHashes.set(500, `0x${'55'.repeat(32)}`);
+  // the checkpoints are already in memory; no RPC behind this spoke
+  (spoke as any).sync = async () => {};
+  const flagged = positionKey({ chainId: SOLANA.accountingId, holder: aliasOf(agent), strategy: aliasOf(reserve), kind: 1 });
+  const previousOffer = 5_200_000n;
+
+  process.env.CROSSCHAIN_SOLANA_MANIFEST = 'in-memory';
+  const fromEnvironment = SolanaSpoke.fromEnvironment;
+  SolanaSpoke.fromEnvironment = () => spoke;
+  try {
+    const w = world({ extraChainIds: [SOLANA.accountingId] });
+    const built = await buildSnapshot(w.chains, new TransferIndex(), new Map([[flagged, previousOffer]]));
+    const solana = built.snapshot.positions.filter((p) => p.chainId === SOLANA.accountingId);
+    assert.deepEqual(
+      solana.map((p) => [p.kind, p.units, p.valueBid, p.valueOffer]),
+      [
+        [0, 3n * ONE_USDC, 3n * ONE_USDC, 3n * ONE_USDC],
+        [1, 5n * ONE_USDC, 0n, previousOffer],
+      ],
+    );
+    assert.deepEqual(built.unhealthy, [`solana:${reserve.toBase58()}`]);
+    assert.ok(built.snapshot.chains.some((c) => c.chainId === SOLANA.accountingId && c.blockNumber === 500n));
+    assert.equal(built.totals.navBid, w.hubCash + 3n * ONE_USDC);
+    assert.equal(built.totals.navOffer, w.hubCash + 3n * ONE_USDC + previousOffer);
+
+    // fail-closed for anything the program does not write: a value next to the flag
+    spoke.checkpoints.length = 0;
+    spoke.checkpoints.push(checkpoint(1, 5n * ONE_USDC));
+    await assert.rejects(buildSnapshot(w.chains, new TransferIndex(), new Map()), /flagged unreadable with a value/);
+  } finally {
+    SolanaSpoke.fromEnvironment = fromEnvironment;
+    delete process.env.CROSSCHAIN_SOLANA_MANIFEST;
+  }
 });

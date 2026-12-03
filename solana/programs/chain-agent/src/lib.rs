@@ -118,7 +118,11 @@ pub mod thesauros_chain_agent {
     pub fn add_strategy(ctx: Context<Govern>, strategy: Strategy) -> Result<()> {
         let a = &mut ctx.accounts.agent;
         require!(
-            a.strategies.len() < MAX_STRATEGIES && strategy.protocol == 1 && !strategy.retired,
+            a.strategies.len() < MAX_STRATEGIES
+                && strategy.protocol == 1
+                && !strategy.retired
+                && !strategy.unreadable
+                && strategy.written_off == 0,
             AgentError::Protocol
         );
         require!(
@@ -155,6 +159,54 @@ pub mod thesauros_chain_agent {
             &agent_key,
         )?;
         a.retire(&who, index, balance)
+    }
+
+    /// AUDIT-SOL-3 (owner decision D1): the guardian marks a strategy whose
+    /// reserve Kamino deprecated, froze, migrated or re-oracled as unreadable,
+    /// instantly; only governance clears the mark. A marked strategy gets no CPI
+    /// in any action, so one dead reserve no longer blocks Receive, Observe,
+    /// BridgeOut or any other strategy. Mirrors `disableRoute`/`disableAdapter`
+    /// on EVM: stopping is instant, starting again is governance.
+    pub fn set_unreadable(ctx: Context<Guard>, index: u8, unreadable: bool) -> Result<()> {
+        let who = ctx.accounts.authority.key();
+        ctx.accounts.agent.set_unreadable(&who, index, unreadable)
+    }
+
+    /// AUDIT-SOL-3 exit path for a reserve whose oracle configuration Kamino
+    /// changed: governance (timelocked) replaces the four pinned oracle keys of a
+    /// strategy marked unreadable. klend's `refresh_reserve` validates every
+    /// oracle account against the reserve's own `token_info` config, so these
+    /// keys only select accounts klend accepts; they cannot steer a price.
+    /// Clearing the mark is a separate governance step (`set_unreadable`).
+    pub fn set_strategy_oracles(
+        ctx: Context<Govern>,
+        index: u8,
+        oracles: [Pubkey; 4],
+    ) -> Result<()> {
+        let who = ctx.accounts.governance.key();
+        ctx.accounts.agent.set_oracles(&who, index, oracles)
+    }
+
+    /// AUDIT-SOL-3 exit path for a reserve that will not come back: governance
+    /// (timelocked) retires a strategy marked unreadable although its custody
+    /// still holds cTokens. The units held are recorded in `written_off`; the
+    /// strategy is retired, so every later checkpoint carries a permanent zero
+    /// position and NAV values it at 0 from then on.
+    pub fn write_off_strategy(ctx: Context<RetireStrategy>, index: u8) -> Result<()> {
+        let who = ctx.accounts.governance.key();
+        let a = &mut ctx.accounts.agent;
+        let agent_key = a.key();
+        let s = a
+            .strategies
+            .get(index as usize)
+            .ok_or(AgentError::Protocol)?;
+        let balance = read_token(
+            &ctx.accounts.collateral,
+            &s.collateral,
+            &s.collateral_mint,
+            &agent_key,
+        )?;
+        a.write_off(&who, index, balance)
     }
 
     pub fn set_roles(
@@ -229,48 +281,59 @@ pub mod thesauros_chain_agent {
                     .get(index as usize)
                     .ok_or(AgentError::Protocol)?;
                 require!(s.protocol == 1, AgentError::Protocol);
-                // Retiring is terminal for deposits: capital sent into a retired
-                // reserve would never be valued again. Exits stay open.
-                require!(!deposit || !s.retired, AgentError::Protocol);
+                // Retiring is terminal: capital sent into a retired reserve would
+                // never be valued again, and a retired strategy holds nothing
+                // (or was written off) and carries no observation block.
+                require!(!s.retired, AgentError::Protocol);
+                // AUDIT-SOL-3: a strategy marked unreadable gets no CPI at all. Its
+                // exit is governance's: clear the mark once the reserve reads
+                // again, replace its oracle keys, or write it off.
+                require!(!s.unreadable, AgentError::Unreadable);
                 let accounts = ctx
                     .remaining_accounts
                     .get(..13)
                     .ok_or(AgentError::Accounts)?;
                 require_keys_eq!(accounts[12].key(), kamino::PROGRAM, AgentError::Accounts);
-                // Refresh before a deposit/redeem as well as before valuation.
-                // The lending instruction marks the reserve stale afterwards.
-                // AUDIT-SOL-1: the observation tail carries blocks for live
-                // strategies only (`observation_plan`), so the strategy's block is
-                // found by its live position, not by its index. Indexing by `index`
-                // stranded every strategy above a retired one.
-                let at = observation_plan(&a.strategies)
-                    .get(index as usize)
-                    .copied()
-                    .flatten()
-                    .ok_or(AgentError::Protocol)?;
-                let o = ctx
-                    .remaining_accounts
-                    .get(13 + at * 7..13 + at * 7 + 7)
-                    .ok_or(AgentError::Accounts)?;
-                let mut refresh = vec![o[0].clone(), o[1].clone()];
-                refresh.extend_from_slice(&o[3..]);
-                refresh.push(accounts[12].clone());
-                call(
-                    kamino::PROGRAM,
-                    &refresh,
-                    &[
-                        s.reserve,
-                        s.market,
-                        s.oracles[0],
-                        s.oracles[1],
-                        s.oracles[2],
-                        s.oracles[3],
-                    ],
-                    &[0],
-                    &[],
-                    kamino::REFRESH.to_vec(),
-                    seeds,
-                )?;
+                // Refresh before a deposit as well as before valuation. A redeem
+                // needs no separate refresh: the deployed klend (release/v1.28.0,
+                // 686913e, the OtterSec-verified on-chain build) calls
+                // `lending_operations::refresh_reserve(reserve, &clock, None, ..)`
+                // inside `handler_redeem_reserve_collateral` before its staleness
+                // check, accruing interest without any oracle. The value moved is
+                // measured from token deltas below either way.
+                if deposit {
+                    // AUDIT-SOL-1: the observation tail carries blocks for live
+                    // strategies only (`observation_plan`), so the strategy's block
+                    // is found by its live position, not by its index.
+                    let at = observation_plan(&a.strategies)
+                        .get(index as usize)
+                        .copied()
+                        .flatten()
+                        .ok_or(AgentError::Protocol)?;
+                    let o = ctx
+                        .remaining_accounts
+                        .get(13 + at * 7..13 + at * 7 + 7)
+                        .ok_or(AgentError::Accounts)?;
+                    let mut refresh = vec![o[0].clone(), o[1].clone()];
+                    refresh.extend_from_slice(&o[3..]);
+                    refresh.push(accounts[12].clone());
+                    call(
+                        kamino::PROGRAM,
+                        &refresh,
+                        &[
+                            s.reserve,
+                            s.market,
+                            s.oracles[0],
+                            s.oracles[1],
+                            s.oracles[2],
+                            s.oracles[3],
+                        ],
+                        &[0],
+                        &[],
+                        kamino::REFRESH.to_vec(),
+                        seeds,
+                    )?;
+                }
                 let collateral_before = read_token(
                     &accounts[if deposit { 8 } else { 7 }],
                     &s.collateral,
@@ -493,17 +556,30 @@ pub mod thesauros_chain_agent {
                     let accounts = &tail[at * 7..at * 7 + 7];
                     let units =
                         read_token(&accounts[2], &s.collateral, &s.collateral_mint, &agent_key)?;
+                    // AUDIT-SOL-3: a strategy marked unreadable is never refreshed,
+                    // valued or bound beyond its own cToken custody: its reserve or
+                    // oracle accounts may be closed, so even the binding checks
+                    // below could fail. The block keeps its seven slots so the
+                    // account layout does not depend on the mark. `value` is then
+                    // not a price; NAV applies the unhealthy-position rule.
+                    if s.unreadable {
+                        positions.push(Observation {
+                            reserve: s.reserve,
+                            units,
+                            value: 0,
+                            observation_failed: true,
+                        });
+                        continue;
+                    }
                     // AUDIT-SOL-2: a mis-bound block (read-only reserve, wrong
-                    // market/oracle key, wrong owner) is a malformed submission,
-                    // never an unreadable reserve. Checked with a hard `?` so that a
-                    // permissionless Observe/Receive cannot stamp `observation_failed`
-                    // on a healthy reserve and stall NAV; only a genuine refresh or
-                    // valuation failure reaches the tolerated branch.
+                    // market/oracle key, wrong owner) is a malformed submission.
                     check_observation_accounts(s, accounts, program)?;
-                    let (value, observation_failed) = settle_observation(
-                        fatal_observation(&action, i),
-                        refresh_value(s, accounts, program, units, now.slot, seeds),
-                    )?;
+                    // AUDIT-SOL-3: no failure is tolerated here. On-chain a failing
+                    // CPI aborts the whole transaction before `Err` could reach this
+                    // program, so a "tolerated" refresh failure never existed
+                    // outside host tests; a reserve that cannot be read is marked
+                    // unreadable by the guardian instead.
+                    let value = refresh_value(s, accounts, program, units, now.slot, seeds)?;
                     // AUDIT-SOL-6: the cap binds the strategy being allocated to;
                     // another strategy that grew past its own cap through interest
                     // must not block allocation everywhere else.
@@ -514,7 +590,7 @@ pub mod thesauros_chain_agent {
                         reserve: s.reserve,
                         units,
                         value,
-                        observation_failed,
+                        observation_failed: false,
                     });
                 }
             }
@@ -616,11 +692,11 @@ fn cctp_call<'info>(
     Ok(())
 }
 
-/// Refresh one reserve in this slot and value the agent's units in it. Every
-/// failure mode here is a reserve this program cannot read any more: Kamino
-/// deprecating, freezing or migrating it, an oracle account being closed, or a
-/// refresh that leaves it stale. `settle_observation` decides which of those an
-/// action may survive.
+/// Refresh one reserve in this slot and value the agent's units in it. Any
+/// failure fails the action: on-chain a failing refresh CPI aborts the whole
+/// transaction anyway. A reserve that stays unreadable (Kamino deprecating,
+/// freezing or migrating it, an oracle being reconfigured or closed) is marked
+/// with `set_unreadable` and then skipped without a CPI.
 fn refresh_value<'info>(
     s: &Strategy,
     accounts: &[AccountInfo<'info>],
@@ -630,13 +706,7 @@ fn refresh_value<'info>(
     seeds: &[&[u8]],
 ) -> Result<u64> {
     // The refresh CPI writes the reserve, so a caller that passes it read-only is
-    // malformed rather than unfortunate: reject it here instead of letting the CPI
-    // fail into the tolerated branch below. Without this a permissionless Receive or
-    // Observe could set `observation_failed` on a checkpoint with correctly keyed
-    // accounts, and NAV fails closed on that flag, so a cheap transaction would stall
-    // pricing until the next honest observation. A genuinely dead, frozen or
-    // reallocated reserve still fails inside the CPI or in `kamino::value`, which is
-    // exactly the case the tolerated branch exists for.
+    // malformed rather than unfortunate: reject it before the CPI (AUDIT-SOL-2).
     require!(accounts[0].is_writable, AgentError::Accounts);
     let expected = [
         s.reserve,
@@ -662,8 +732,8 @@ fn refresh_value<'info>(
     kamino::value(&accounts[0].try_borrow_data()?, s, units, slot)
 }
 
-/// AUDIT-SOL-2: the binding of one observation block, checked outside the
-/// tolerated path. Mirrors exactly what `refresh_value` and `call` would reject
+/// AUDIT-SOL-2: the binding of one observation block of a readable strategy.
+/// Mirrors exactly what `refresh_value` and `call` would reject
 /// before the CPI: a writable reserve owned by Kamino, the strategy's own market
 /// and four oracle keys, and the pinned Kamino executable. Kept out of line so
 /// its key array does not grow `execute`'s SBF stack frame.
@@ -711,34 +781,11 @@ fn observation_plan(strategies: &[Strategy]) -> Vec<Option<usize>> {
         .collect()
 }
 
-/// An observation is fatal only for the reserve an action actually moves value
-/// through. An exit is never blocked by a *different* strategy's dead feed, and
-/// a delivery or a plain observation is never blocked by any of them.
-fn fatal_observation(action: &Action, index: usize) -> bool {
-    match action {
-        Action::Allocate { .. } | Action::BridgeOut { .. } => true,
-        Action::Deallocate { index: at, .. } => *at as usize == index,
-        Action::Observe | Action::Receive { .. } => false,
-    }
-}
-
 /// R4: pause stops new exposure only. Exits, deliveries and observations stay
 /// open so a pause can never be the reason capital is locked or an inbound
 /// message is undeliverable.
 fn pause_blocks(action: &Action) -> bool {
     matches!(action, Action::Allocate { .. } | Action::BridgeOut { .. })
-}
-
-/// Record an unreadable reserve as an explicit unknown instead of reverting:
-/// gating `Receive` on a valuation would strand inbound USDC in CCTP, and
-/// gating `Deallocate` on one would lock the only exit. `value` is then not a
-/// price, so NAV consumers must fail closed on the flag rather than read zero.
-fn settle_observation(fatal: bool, observed: Result<u64>) -> Result<(u64, bool)> {
-    match observed {
-        Ok(value) => Ok((value, false)),
-        Err(_) if !fatal => Ok((0, true)),
-        Err(e) => Err(e),
-    }
 }
 
 fn word(b: &[u8], at: usize) -> Result<[u8; 32]> {
@@ -900,10 +947,18 @@ pub struct Strategy {
     pub collateral: Pubkey,
     pub oracles: [Pubkey; 4],
     pub cap: u64,
-    /// Set by governance once the cToken custody is empty. A retired strategy
-    /// is never refreshed or valued again, so a reserve Kamino deprecated,
-    /// froze or migrated cannot block exits or deliveries.
+    /// Set by governance once the cToken custody is empty, or by a write-off.
+    /// A retired strategy is never refreshed or valued again and carries a
+    /// permanent zero position.
     pub retired: bool,
+    /// AUDIT-SOL-3: the reserve cannot be read. Set by the guardian or
+    /// governance, cleared only by governance. The strategy gets no CPI in any
+    /// action; its checkpoint position records `units` with `value = 0` and
+    /// `observation_failed = true`.
+    pub unreadable: bool,
+    /// AUDIT-SOL-3: cToken units still in custody when governance retired this
+    /// strategy with `write_off_strategy`; zero for every other strategy.
+    pub written_off: u64,
 }
 #[account]
 pub struct Agent {
@@ -956,6 +1011,53 @@ impl Agent {
         s.retired = true;
         Ok(())
     }
+
+    /// D1: guardian or governance may mark; only governance may clear. A
+    /// retired strategy is never read again, so marking it means nothing.
+    fn set_unreadable(&mut self, who: &Pubkey, index: u8, unreadable: bool) -> Result<()> {
+        require!(
+            *who == self.governance || (unreadable && *who == self.guardian),
+            AgentError::Unauthorized
+        );
+        let s = self
+            .strategies
+            .get_mut(index as usize)
+            .ok_or(AgentError::Protocol)?;
+        require!(!s.retired, AgentError::Protocol);
+        s.unreadable = unreadable;
+        Ok(())
+    }
+
+    /// Governance only, and only for a strategy marked unreadable: an exit for
+    /// a reserve Kamino re-oracled, not a general way to rebind a strategy.
+    fn set_oracles(&mut self, who: &Pubkey, index: u8, oracles: [Pubkey; 4]) -> Result<()> {
+        require_keys_eq!(*who, self.governance, AgentError::Unauthorized);
+        require!(
+            oracles.iter().all(|k| *k != Pubkey::default()),
+            AgentError::Accounts
+        );
+        let s = self
+            .strategies
+            .get_mut(index as usize)
+            .ok_or(AgentError::Protocol)?;
+        require!(!s.retired && s.unreadable, AgentError::Protocol);
+        s.oracles = oracles;
+        Ok(())
+    }
+
+    /// Governance only, and only for a strategy marked unreadable: retire it
+    /// whatever its custody holds and record those units as written off.
+    fn write_off(&mut self, who: &Pubkey, index: u8, collateral: u64) -> Result<()> {
+        require_keys_eq!(*who, self.governance, AgentError::Unauthorized);
+        let s = self
+            .strategies
+            .get_mut(index as usize)
+            .ok_or(AgentError::Protocol)?;
+        require!(!s.retired && s.unreadable, AgentError::Protocol);
+        s.retired = true;
+        s.written_off = collateral;
+        Ok(())
+    }
 }
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Default)]
 pub struct Movement {
@@ -970,9 +1072,10 @@ pub struct Observation {
     pub reserve: Pubkey,
     pub units: u64,
     pub value: u64,
-    /// The reserve could not be refreshed or valued in this slot, so `value` is
-    /// unknown rather than zero. NAV consumers must fail closed on this flag;
-    /// `units` still records what custody held.
+    /// Set only for a strategy marked unreadable (AUDIT-SOL-3): no CPI was
+    /// made, so `value` (0) is unknown rather than a price. `units` still
+    /// records what custody held. NAV values it at bid 0 and offer = the
+    /// position's previous accepted offer, the EVM unhealthy-strategy rule.
     pub observation_failed: bool,
 }
 #[account]
@@ -1053,6 +1156,12 @@ pub struct RetireStrategy<'info> {
     pub governance: Signer<'info>,
 }
 #[derive(Accounts)]
+pub struct Guard<'info> {
+    #[account(mut,seeds=[b"agent",agent.seed.as_ref()],bump=agent.bump)]
+    pub agent: Account<'info, Agent>,
+    pub authority: Signer<'info>,
+}
+#[derive(Accounts)]
 pub struct Pause<'info> {
     #[account(mut,seeds=[b"agent",agent.seed.as_ref()],bump=agent.bump)]
     pub agent: Account<'info, Agent>,
@@ -1096,6 +1205,8 @@ pub enum AgentError {
     Message,
     #[msg("Program has no upgrade authority to authorize initialization")]
     Immutable,
+    #[msg("Strategy is marked unreadable")]
+    Unreadable,
 }
 
 #[cfg(test)]

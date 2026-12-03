@@ -67,9 +67,10 @@ export function decodeCheckpoint(data: Buffer): NativeCheckpoint {
     idle = r.u64();
   const count = r.u32();
   if (count > 8) throw new Error('too many native positions');
-  // `observationFailed` means the reserve could not be refreshed or valued in
-  // that slot: `value` is then unknown, not zero. Decoded here so no consumer
-  // can mistake it for a real position; NAV must fail closed on it.
+  // `observationFailed` is written only for a strategy marked unreadable
+  // (AUDIT-SOL-3): no CPI was made, so `value` is unknown, not zero. Decoded here
+  // so no consumer can mistake it for a real position; NAV applies the
+  // unhealthy-position rule to it (spoke.ts `positionsAt`).
   const positions = Array.from({ length: count }, () => ({
     reserve: r.key(),
     units: r.u64(),
@@ -102,6 +103,12 @@ export interface NativeStrategy {
   /** Governance retired this strategy: it carries no observation accounts and
    * its checkpoint position is a permanent zero. */
   retired: boolean;
+  /** AUDIT-SOL-3: marked unreadable (guardian or governance; only governance
+   * clears it). The program makes no CPI for it; its observation block is still
+   * sent, and only the cToken custody account is read. */
+  unreadable: boolean;
+  /** AUDIT-SOL-3: cToken units governance wrote off when retiring it. */
+  writtenOff: bigint;
 }
 export function decodeAgent(data: Buffer) {
   const r = new Reader(data);
@@ -141,6 +148,8 @@ export function decodeAgent(data: Buffer) {
     oracles: Array.from({ length: 4 }, () => r.key()),
     cap: r.u64(),
     retired: r.u8() !== 0,
+    unreadable: r.u8() !== 0,
+    writtenOff: r.u64(),
   }));
   return { seed, bump, governance, executor, guardian, idle, paused, sequence, route, level, updatedAt, strategies };
 }
