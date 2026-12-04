@@ -5,16 +5,15 @@ const root = path.resolve(__dirname, '..');
 const sourceRoot = path.join(root, 'contracts', 'connectors');
 const destinationRoot = path.join(root, '.tron-contracts');
 const sources = [
-  'DeBridgeMessengerAdapter.sol',
-  'TronDlnAssetBridge.sol',
   'TronGateway.sol',
   'TronTUSDT.sol',
-  'interfaces/IAssetBridge.sol',
-  'interfaces/ICrossChainMessenger.sol',
+  'base/DeBridgePeer.sol',
   'interfaces/IDeBridgeCallProxy.sol',
   'interfaces/IDeBridgeGate.sol',
+  'interfaces/IDlnDestination.sol',
   'interfaces/IDlnSource.sol',
   'libraries/ConnectorCodec.sol',
+  'libraries/ExactTransfer.sol',
 ];
 
 fs.rmSync(destinationRoot, { recursive: true, force: true });
