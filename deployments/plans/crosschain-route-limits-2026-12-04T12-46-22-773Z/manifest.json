@@ -1,12 +1,12 @@
 {
   "change": "crosschain-route-limits",
-  "generatedAt": "2026-12-04T08:29:43.482Z",
+  "generatedAt": "2026-12-04T12:46:22.774Z",
   "status": "UNSIGNED_READY_FOR_FORK_AND_HUMAN_REVIEW",
   "mode": "READ_ONLY_NO_SIGNING_NO_BROADCAST",
   "profile": "stand",
   "blockers": [],
   "warnings": [
-    "mainnet: the owner holds 22504997319850 wei and the remaining queue and execute transactions need about 81887368632250 wei at the current gas price; top it up first"
+    "mainnet: the owner holds 22504997319850 wei and the remaining queue and execute transactions need about 68586640518000 wei at the current gas price; top it up first"
   ],
   "order": [
     "Queue: every call's `queue` transaction, any order, each before its chain's queueNotAfter",
@@ -17,7 +17,7 @@
   "gas": {
     "base": {
       "owner": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
-      "balanceWei": "476287613303010",
+      "balanceWei": "9327596930457055",
       "gasPriceWei": "6000000",
       "queueGasEstimate": "121488",
       "executeGasBound": "200000",
@@ -28,20 +28,20 @@
     "arbitrum": {
       "owner": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
       "balanceWei": "101623580973648",
-      "gasPriceWei": "20002000",
-      "queueGasEstimate": "62873",
+      "gasPriceWei": "20026000",
+      "queueGasEstimate": "63051",
       "executeGasBound": "100000",
-      "estimatedCostWei": "3257785746000",
+      "estimatedCostWei": "3265259326000",
       "note": "execution gas at the current gas price; an L2 adds its L1 data fee on top",
       "sufficient": true
     },
     "mainnet": {
       "owner": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
       "balanceWei": "22504997319850",
-      "gasPriceWei": "509408203",
+      "gasPriceWei": "426666504",
       "queueGasEstimate": "60750",
       "executeGasBound": "100000",
-      "estimatedCostWei": "81887368632250",
+      "estimatedCostWei": "68586640518000",
       "note": "execution gas at the current gas price; an L2 adds its L1 data fee on top",
       "sufficient": false
     }
@@ -50,9 +50,9 @@
     {
       "network": "base",
       "route": "base -> arbitrum",
-      "transactionId": "0xe91b0946aa19e75523f10e643d0958fa4d07b4f284b11bf144f7608480026730",
-      "eta": 1796466581,
-      "etaIso": "2026-12-05T10:29:41.000Z",
+      "transactionId": "0x925cf60c506e3807a74209224bfd80589224a18f8be242f4802cbb107490e678",
+      "eta": 1796497200,
+      "etaIso": "2026-12-05T19:00:00.000Z",
       "queued": false,
       "executable": false,
       "done": false
@@ -60,9 +60,9 @@
     {
       "network": "base",
       "route": "base -> mainnet",
-      "transactionId": "0x1edb965f242010687c1ae459552f3f6b1963673449f319dd4d94da5fd3f20a09",
-      "eta": 1796466581,
-      "etaIso": "2026-12-05T10:29:41.000Z",
+      "transactionId": "0x06262de0acfc5ec0f069061cfb021f15de52e022330283dc5774e06758f0a2c0",
+      "eta": 1796497200,
+      "etaIso": "2026-12-05T19:00:00.000Z",
       "queued": false,
       "executable": false,
       "done": false
@@ -70,9 +70,9 @@
     {
       "network": "arbitrum",
       "route": "arbitrum -> base",
-      "transactionId": "0x9f9b664dbfcefc1344ce93297c1c8bcd0e7e3ffa4e98337183f3e5f98f0955dd",
-      "eta": 1796466581,
-      "etaIso": "2026-12-05T10:29:41.000Z",
+      "transactionId": "0x0b9f29dce3763cc26ca28006be6e6bfb505962f414cd63fa0d6b9f4ee2543046",
+      "eta": 1796497200,
+      "etaIso": "2026-12-05T19:00:00.000Z",
       "queued": false,
       "executable": false,
       "done": false
@@ -80,15 +80,15 @@
     {
       "network": "mainnet",
       "route": "mainnet -> base",
-      "transactionId": "0xc030560bc66b2bad79662dbb75068651494db0f8f230bcb75b5a14ec610abf4b",
-      "eta": 1796466581,
-      "etaIso": "2026-12-05T10:29:41.000Z",
+      "transactionId": "0xf292ee25f4961e896e9b0275c2948538974ce91a46b8fee41ceb24d104d4cbe0",
+      "eta": 1796497200,
+      "etaIso": "2026-12-05T19:00:00.000Z",
       "queued": false,
       "executable": false,
       "done": false
     }
   ],
-  "sourceCommit": "a88e3fb43a1782b8f84a8cd6d36defdbe1bd20fa",
+  "sourceCommit": "aec57ac3760770894e81caabffc22f3520206361",
   "workingTreeDirty": false,
   "preparationScriptHash": "0x8a7b9cf1aaf70c33dd5cf50e1db0a63483153396399be97f4dd2d8137b2963e6"
 }
