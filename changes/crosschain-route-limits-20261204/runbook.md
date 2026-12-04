@@ -20,47 +20,51 @@ of the transactions below is the same.
 
 ## Operations
 
-Plan: `deployments/plans/crosschain-route-limits-2026-12-04T12-46-22-773Z/` (generated from commit
-`aec57ac`, clean tree; `<chain>.json` holds every transaction as `to` + `data`).
-
-| Chain | Route | Route id | ChainAgent (target) | Timelock | Operation id |
-|---|---|---|---|---|---|
-| Base 8453 | Base -> Arbitrum | `0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866` | `0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83` | `0x540cAab5492014084502c1dB6F15644eedCa87ee` | `0x925cf60c506e3807a74209224bfd80589224a18f8be242f4802cbb107490e678` |
-| Base 8453 | Base -> Ethereum | `0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51` | `0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83` | `0x540cAab5492014084502c1dB6F15644eedCa87ee` | `0x06262de0acfc5ec0f069061cfb021f15de52e022330283dc5774e06758f0a2c0` |
-| Arbitrum 42161 | Arbitrum -> Base | `0x2dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc0` | `0x10DaB1A9BB794A53849D295fF08768345888Ddd9` | `0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948` | `0x0b9f29dce3763cc26ca28006be6e6bfb505962f414cd63fa0d6b9f4ee2543046` |
-| Ethereum 1 | Ethereum -> Base | `0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab` | `0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4` | `0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc` | `0xf292ee25f4961e896e9b0275c2948538974ce91a46b8fee41ceb24d104d4cbe0` |
+| Chain | Route | Route id | ChainAgent (target) | Timelock |
+|---|---|---|---|---|
+| Base 8453 | Base -> Arbitrum | `0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866` | `0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83` | `0x540cAab5492014084502c1dB6F15644eedCa87ee` |
+| Base 8453 | Base -> Ethereum | `0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51` | `0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83` | `0x540cAab5492014084502c1dB6F15644eedCa87ee` |
+| Arbitrum 42161 | Arbitrum -> Base | `0x2dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc0` | `0x10DaB1A9BB794A53849D295fF08768345888Ddd9` | `0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948` |
+| Ethereum 1 | Ethereum -> Base | `0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab` | `0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4` | `0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc` |
 
 Every operation is `configureRoute(routeId, true, 10, 25000000000, 25000000000, 289351)`: enabled
 and the 10 bps fee cap stay as they are; per transfer 100 -> 25 000 USDC; bucket 200 -> 25 000 USDC;
 refill 2 314 -> 289 351 units per second.
 
-| | Unix | UTC |
-|---|---|---|
-| Queue no later than | 1796410800 | 2026-12-04 19:00:00 |
-| ETA: execute no earlier than | 1796497200 | 2026-12-05 19:00:00 |
-| Execute no later than (14-day grace) | 1797706800 | 2026-12-19 19:00:00 |
+### The ETA is set when the owner starts
 
-The operation id contains the ETA. A queue transaction that lands after its deadline reverts
-`Timelock__InvalidTimestamp` and changes nothing: regenerate the plan for that chain (below).
+An operation id is `keccak(target, value, signature, data, ETA)`, and `queue` accepts an ETA only
+if it is at least 24 hours ahead. Two plans with a fixed ETA lapsed unqueued on 2026-12-04 (queue
+windows closed at 10:29:41 and 19:00:00 UTC with no operation on any chain; their ids exist nowhere
+on-chain). The owner's shell now sets the ETA itself, in step 1:
 
-This is the second plan of the change. The first one (ETA 1796466581, generated 08:29 UTC) was
-never queued: its queue window closed at 2026-12-04 10:29:41 UTC with no operation on any chain. Its
-operation ids exist nowhere on-chain and must not be used.
+| | Value |
+|---|---|
+| ETA: execute no earlier than | the top of the hour 25 to 26 hours after step 1 starts |
+| Queue no later than | ETA - 24 h, which is 1 to 2 hours after step 1 starts |
+| Execute no later than | ETA + 14 days (`GRACE_PERIOD`) |
 
-## Live state on 2026-12-04 12:46 UTC (read-only)
+Everything else in the four transactions is fixed above. A queue transaction that lands after its
+deadline reverts `Timelock__InvalidTimestamp` and changes nothing: set the ETA again and resend that
+line. The plan bundle of record under `deployments/plans/` is generated after the queue, from the
+queued ETA (`CROSSCHAIN_PROFILE=stand npm run prepare:route-limits -- --eta <ETA>`).
+
+## Live state on 2026-12-04 19:05 UTC (read-only)
 
 - All four routes: enabled, on the manifest adapters and peer agents, 10 bps, 100 USDC / 200 USDC /
   2 314 per second.
 - Timelock owner on all three chains: the governance EOA `0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D`,
   no code on any chain (CFG-1 stays cleared), delay 86 400 s. No operation queued.
 - ChainAgent implementations equal the manifests (runtime `0x74e4415a…dfea`).
-- Vault: NAV 51 367 USDC (Tick 1116 of 12:08 UTC), 42 245 USDC cash in the vault. The allocator is
+- Vault: NAV 51 368 USDC (Tick 1123 of 18:18 UTC), 42 246 USDC cash in the vault. The allocator is
   stopped, so nothing starts a transfer.
 - **Gas.** The owner holds 0.0093 ETH on Base (topped up at 11:23 UTC) and 0.000102 ETH on Arbitrum,
   enough for both steps. On **Ethereum it still holds 0.0000225 ETH**: the top-up went to Base only.
-  Queue plus execute take about 126 000 gas there (measured on the fork), 0.000054 ETH at the
-  0.43 gwei of the snapshot, and mainnet gas moves. Send ETH on Ethereum mainnet (chain id 1) with a
-  margin before queueing there; 0.001 ETH covers both transactions up to about 6 gwei.
+  Queue plus execute take about 126 000 gas there (measured on the fork): 0.00005 ETH at the 0.4 gwei
+  of midday, 0.0005 ETH at the 3.7 to 4.1 gwei read at 19:10 UTC. A wallet also reserves the gas
+  limit times its fee cap, about twice the base fee, for each transaction. Send 0.003 ETH on
+  Ethereum mainnet (chain id 1) before queueing there: it covers both transactions up to a base fee
+  of about 10 gwei.
 
 ## Fork rehearsal
 
@@ -86,41 +90,50 @@ clean tree. Re-run with `CROSSCHAIN_PROFILE=stand npm run rehearse:route-limits 
 
 ## Owner actions
 
-Run in a shell with Foundry on `PATH`. Never put a raw private key on the command line.
+Run in a shell with Foundry on `PATH`. Never put a raw private key on the command line. The blocks
+hold no comments and split no variables, so they paste the same into bash and zsh.
 
 ```bash
-export GOV=0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D
-export SIGNER='--ledger'            # or: --account governance
-export BASE_RPC=https://mainnet.base.org
-export ARB_RPC=https://arb1.arbitrum.io/rpc
-export ETH_RPC=https://ethereum-rpc.publicnode.com
-export ETA=1796497200
-export SIG='configureRoute(bytes32,bool,uint16,uint128,uint128,uint128)'
+SIGNER=(--ledger)
+BASE_RPC=https://mainnet.base.org
+ARB_RPC=https://arb1.arbitrum.io/rpc
+ETH_RPC=https://ethereum-rpc.publicnode.com
+SIG='configureRoute(bytes32,bool,uint16,uint128,uint128,uint128)'
 limits() { cast abi-encode 'f(bytes32,bool,uint16,uint128,uint128,uint128)' "$1" true 10 25000000000 25000000000 289351; }
-tl() { cast send "$2" "$1(address,uint256,string,bytes,uint256)" "$3" 0 "$SIG" "$(limits "$4")" "$ETA" --rpc-url "$5" $SIGNER; }
-
-cast wallet address $SIGNER         # must print 0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D
+tl() { cast send "$2" "$1(address,uint256,string,bytes,uint256)" "$3" 0 "$SIG" "$(limits "$4")" "$ETA" --rpc-url "$5" "${SIGNER[@]}"; }
+cast wallet address "${SIGNER[@]}"
 ```
 
-### 1. Queue (before 2026-12-04 19:00:00 UTC)
+`SIGNER=(--ledger)` signs with a Ledger; for a Foundry keystore write `SIGNER=(--account governance)`.
+The last line must print `0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D`.
+
+### 1. Queue (any time; the ETA is set here)
 
 ```bash
+ETA=$(( ($(date +%s) / 3600 + 26) * 3600 ))
+echo "ETA=$ETA"
 tl queue 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83 0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866 $BASE_RPC
 tl queue 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83 0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51 $BASE_RPC
 tl queue 0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948 0x10DaB1A9BB794A53849D295fF08768345888Ddd9 0x2dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc0 $ARB_RPC
 tl queue 0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc 0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4 0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab $ETH_RPC
 ```
 
-Lines 1-2 are Base (to Arbitrum, to Ethereum), line 3 Arbitrum, line 4 Ethereum. The Ethereum line
-needs the gas top-up first; the other three can be queued without waiting for it. If Ethereum misses
-the deadline, regenerate it on its own: `CROSSCHAIN_PROFILE=stand npm run prepare:route-limits --
---eta-base 1796497200 --eta-arbitrum 1796497200` gives Ethereum a fresh ETA and keeps the queued ids
-of the other two.
+The first line sets the ETA to the top of the hour 25 to 26 hours ahead and the second prints it:
+keep the number, step 2 needs it. The four `tl queue` lines are Base (to Arbitrum, to Ethereum),
+Arbitrum, Ethereum. Send them within the hour after the `ETA=` line. The Ethereum line needs the gas
+top-up first; the other three do not wait for it. A line sent later (Ethereum after its top-up, for
+example) takes a fresh `ETA=` line first and then matures later than the rest; it has its own ETA in
+step 2. Do not resend a line that already went through: it would queue the same change a second
+time.
 
-Check (read-only): `CROSSCHAIN_PROFILE=stand npm run prepare:route-limits -- --eta 1796497200` must
-show `queued: true` for each operation.
+Check (read-only): `CROSSCHAIN_PROFILE=stand npm run prepare:route-limits -- --eta $ETA` must show
+`queued: true` for each operation (`--eta-mainnet <ETA>` for a chain queued with its own ETA). The
+ETA is also the last field of each `Queued` event of the Timelock.
 
-### 2. Execute (from 2026-12-05 19:00:00 UTC), spokes first
+### 2. Execute (from the ETA), spokes first
+
+In a new shell paste the first block again and set `ETA=<the number printed in step 1>` before
+these lines.
 
 ```bash
 tl execute 0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948 0x10DaB1A9BB794A53849D295fF08768345888Ddd9 0x2dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc0 $ARB_RPC
@@ -145,7 +158,8 @@ for all four and status `APPLIED_NOTHING_TO_DO`.
 
 ## Undo
 
-- Before execution: `tl cancel <same arguments>` removes a queued operation.
+- Before execution: `tl cancel <same arguments>`, with `ETA` set to the value the operation was
+  queued with, removes a queued operation.
 - After execution: the guardian or ADMIN stops a route at once with `ChainAgent.disableRoute(routeId)`.
   Lowering a limit again takes another Timelock operation (edit the registry, regenerate).
 
