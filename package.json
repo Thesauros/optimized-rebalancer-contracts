@@ -5,7 +5,11 @@
     "test": "forge test",
     "test:deploy": "FOUNDRY_AUTO_DETECT_REMAPPINGS=false node --require ts-node/register/transpile-only --test test/deploy/*.test.ts",
     "prepare:gauntlet-v2": "node --require ts-node/register/transpile-only scripts/prepare-gauntlet-v2-deploy.ts",
-    "compile:tron": "node scripts/compile-tron.js"
+    "compile:tron": "node scripts/compile-tron.js",
+    "tron-entry:deploy-tron": "npm run compile:tron && node --require ts-node/register/transpile-only scripts/tron-entry/01-deploy-tron.ts",
+    "tron-entry:deploy-base": "FOUNDRY_AUTO_DETECT_REMAPPINGS=false hardhat run scripts/tron-entry/02-deploy-base.ts --network base",
+    "tron-entry:pair-tron": "node --require ts-node/register/transpile-only scripts/tron-entry/03-pair-tron.ts",
+    "tron-entry:verify": "node --require ts-node/register/transpile-only scripts/tron-entry/04-verify.ts"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-foundry": "^1.2.1",
