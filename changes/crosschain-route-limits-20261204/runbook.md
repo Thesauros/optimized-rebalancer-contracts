@@ -6,6 +6,15 @@ Change: `crosschain-route-limits-20261204`.
 Arbitrum carry ETA 2026-12-06 09:30:00 UTC, the Ethereum one 2026-12-06 13:00:00 UTC. Nothing is
 executed yet: every live route still carries 100 USDC per transfer.
 
+**A second step follows.** On 2026-12-05 the owner raised the target to 100 000 USDC per transfer.
+A queued operation cannot be edited, so four more operations were queued the same day with ETA
+2026-12-06 13:00 UTC: change `crosschain-route-limits-100k-20261205`, branch
+`ops/crosschain-route-limits-100k-20261205`, worktree `/root/route-limits-100k-20261205`, runbook
+`changes/crosschain-route-limits-100k-20261205/runbook.md` there. On every route this step still
+executes first: run last, it would lower the limit back to 25 000 USDC, and the second step's
+sender refuses to execute a route while this step's operation is queued. The merge and the ops
+build wait for the end of the second step.
+
 ## In short
 
 - Owner decision of 2026-12-04: one cross-chain transfer may carry **25 000 USDC**. The four live
@@ -86,9 +95,10 @@ the Arbitrum evidence file, written a minute earlier, was not committed yet.
    The Ethereum execute takes about 66 000 gas; the account holds 0.0058 ETH there, enough up to
    the 15 gwei base fee above which the sender refuses unless `--max-base-fee-gwei` says otherwise
    (the base fee stood at 160 to 367 gwei for an hour late on 2026-12-04).
-3. **After the last execute:** merge this branch (`deploy/crosschain/registry.ts`, stand profile,
-   already carries the new values), ship an ops build made from that registry, and record the
-   transactions here.
+3. **After the last execute:** record the transactions here and go on to the second step (its
+   runbook, see the top of this file). Do not ship an ops build between the steps. After the
+   second step: merge its branch, which contains this one, and ship an ops build made from its
+   registry.
 
 ## Sending with the authorized tool
 
@@ -171,7 +181,8 @@ tl execute 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F6067
 - From the queue to the execute: `timelock.base`, `timelock.arbitrum` and `timelock.mainnet` read
   `warn`, "queued governance tx: configureRoute... eta 2026-12-06T09:30" (13:00 on mainnet).
   Expected. On 2026-12-05 11:18 UTC the monitor read 69 checks, none critical, seven warnings: these
-  three, the three stand-mode notes and `gas.deployer.arbitrum`.
+  three, the three stand-mode notes and `gas.deployer.arbitrum`. Since 11:56 UTC the same three
+  checks also count the second step's operations: four on Base, two on Arbitrum, two on mainnet.
 - From the execute of a route until the new ops image runs: `governance.<chain>` reads `crit`.
   `ops/src/checks/deployment.ts` compares each route's `maxPerTransfer` and `capacity` with the
   registry inside the running image, built with 100 / 200. Ship the new build right after the last
@@ -179,17 +190,21 @@ tl execute 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F6067
   way round while the old limits are live.
 - The ops keeper and nav services send four transactions an hour from the governance account on
   Base (`closeEpoch`, `clearRedeems`, `clearDeposits`, the Tick), within about 40 seconds. Send the
-  Base transactions outside that minute. The cycle comes about 54 seconds later every hour: the
-  Tick landed at 09:29:01 and 10:29:55 UTC on 2026-12-05, which puts the cycles of 2026-12-06 near
-  09:50 and 12:53 UTC if the drift holds. Read the operators' log before a Base transaction.
+  Base transactions outside that minute. The cycle comes about a minute later every hour, and a
+  failed iteration (next point) delays it by one more: the Tick landed at 09:29:01, 10:29:55 and
+  11:31:58 UTC on 2026-12-05. That puts the cycles of 2026-12-06 near 09:53 and 12:57 UTC, the
+  second one close to the 13:00 sitting. Read the operators' log before a Base transaction and
+  let a cycle that is due finish first.
 - Those services count nonces locally (`NonceManager` in `ops/src/config.ts`) and re-read the chain
   only after a failed iteration. After any transaction sent from that account by someone else, the
-  next keeper iteration therefore fails once with "nonce has already been used", resets, and the
-  cycle completes about a minute later. Seen on 2026-12-04 12:07 to 12:09 UTC after the owner's
-  manual transactions (one failed iteration, then Tick 1116 and the three keeper transactions) and
-  on 2026-12-05 09:28 to 09:29 UTC after the two queue transactions on Base (failed iteration at
-  09:28:17, Tick 1138 at 09:29:01, the keeper's three at 09:29:23 to 09:29:29). Expect the same
-  once after each run of executes on Base.
+  first of them to send next therefore fails one iteration with "nonce has already been used",
+  resets, and the cycle completes about a minute later. Seen three times: on 2026-12-04 12:07 to
+  12:09 UTC after the owner's manual transactions (one failed iteration, then Tick 1116 and the
+  three keeper transactions); on 2026-12-05 09:28 to 09:29 UTC after the two queue transactions on
+  Base (the keeper failed at 09:28:17, Tick 1138 at 09:29:01, the keeper's three at 09:29:23 to
+  09:29:29); and on 2026-12-05 11:30 to 11:32 UTC after the owner's bridge deposit on Base (nav
+  failed at 11:30:45, Tick 1140 at 11:31:58, the keeper's three at 11:32:08 to 11:32:18). Expect
+  the same once after each run of executes on Base.
 
 ## Live state on 2026-12-05 11:20 UTC (read-only)
 
