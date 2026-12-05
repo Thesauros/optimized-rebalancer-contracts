@@ -67,13 +67,18 @@ export const AUTHORIZED = {
 };
 export type Step = 'queue' | 'execute';
 
-/** Per-chain sending policy. Fees in gwei; `feeCapPct` is maxFeePerGas as a percentage of the base fee, before the tip. */
-const POLICY: Record<ChainKey, { maxBaseFeeGwei: string; tipMinGwei: string; tipMaxGwei: string; feeCapPct: bigint; gasBufferPct: bigint;
+/**
+ * Per-chain sending policy, fees in gwei. maxFeePerGas is the larger of `feeCapPct` percent of the
+ * base fee and `minFeeCapGwei`, plus the tip. The floor is there for Base, where the ops services
+ * send from the same account every hour: a transaction stuck under a rising base fee would hold
+ * their nonces. A cap costs nothing unless the base fee reaches it.
+ */
+const POLICY: Record<ChainKey, { maxBaseFeeGwei: string; tipMinGwei: string; tipMaxGwei: string; feeCapPct: bigint; minFeeCapGwei: string; gasBufferPct: bigint;
   confirmations: number; waitMs: number; extraFeeWei: bigint }> = {
   // extraFeeWei: allowance for the OP-stack L1 data fee, which is charged outside gas limit x gas price
-  base: { maxBaseFeeGwei: '2', tipMinGwei: '0.001', tipMaxGwei: '1', feeCapPct: 200n, gasBufferPct: 130n, confirmations: 5, waitMs: 180_000, extraFeeWei: 20_000_000_000_000n },
-  arbitrum: { maxBaseFeeGwei: '2', tipMinGwei: '0', tipMaxGwei: '0.1', feeCapPct: 200n, gasBufferPct: 150n, confirmations: 10, waitMs: 180_000, extraFeeWei: 0n },
-  mainnet: { maxBaseFeeGwei: '15', tipMinGwei: '0.05', tipMaxGwei: '3', feeCapPct: 150n, gasBufferPct: 130n, confirmations: 3, waitMs: 900_000, extraFeeWei: 0n },
+  base: { maxBaseFeeGwei: '2', tipMinGwei: '0.01', tipMaxGwei: '1', feeCapPct: 200n, minFeeCapGwei: '0.5', gasBufferPct: 130n, confirmations: 5, waitMs: 180_000, extraFeeWei: 20_000_000_000_000n },
+  arbitrum: { maxBaseFeeGwei: '2', tipMinGwei: '0', tipMaxGwei: '0.1', feeCapPct: 200n, minFeeCapGwei: '0.3', gasBufferPct: 150n, confirmations: 10, waitMs: 180_000, extraFeeWei: 0n },
+  mainnet: { maxBaseFeeGwei: '15', tipMinGwei: '0.05', tipMaxGwei: '3', feeCapPct: 150n, minFeeCapGwei: '0', gasBufferPct: 130n, confirmations: 3, waitMs: 900_000, extraFeeWei: 0n },
 };
 
 const ROUTE = '(address adapter,uint64 dstChainId,address dstAgent,uint16 maxFeeBps,bool enabled,uint128 maxPerTransfer,uint128 capacity,uint128 refillPerSecond,uint128 level,uint64 updatedAt)';
@@ -299,7 +304,8 @@ async function main() {
       // anvil suggests a flat 1 gwei on every fork; on a live chain a suggestion above the ceiling is a reason to stop
       if (tip > tipMax && !args.forkTest) stop(`the node suggests a priority fee of ${gwei(tip)} gwei, above the ${policy.tipMaxGwei} gwei this tool pays`);
       tip = tip > tipMax ? tipMax : tip < tipMin ? tipMin : tip;
-      const maxFeePerGas = (head.baseFeePerGas * policy.feeCapPct) / 100n + tip;
+      const [scaled, floor] = [(head.baseFeePerGas * policy.feeCapPct) / 100n, parseUnits(policy.minFeeCapGwei, 'gwei')];
+      const maxFeePerGas = (scaled > floor ? scaled : floor) + tip;
       const balance = await rpc.getBalance(AUTHORIZED.signer);
       const reserve = gasLimit * maxFeePerGas + policy.extraFeeWei;
       Object.assign(op, { gasLimit, baseFeeGwei: gwei(head.baseFeePerGas), maxFeePerGasGwei: gwei(maxFeePerGas), maxPriorityFeePerGasGwei: gwei(tip),
