@@ -8,9 +8,12 @@ author: cto-agent
 
 # Verification: tron-entry
 
-All results below are from runs on this branch on 2026-12-04, on its final
-state unless a line says otherwise. None of them sent a transaction to a live
-network: every on-chain interaction was a read, a simulation or a local fork.
+The results below are from runs on this branch. `dev` was merged into it on
+2026-12-05. The suites of the first table were run again on the merged tree
+that day and the table shows those runs; "The merge of `dev`" says what else
+was repeated. Everything else was run on 2026-12-04, on the tree before the
+merge. None of the runs sent a transaction to a live network: every on-chain
+interaction was a read, a simulation or a local fork.
 
 ## Automated suites
 
@@ -19,10 +22,15 @@ network: every on-chain interaction was a read, a simulation or a local fork.
 | forge, the CI selection | `forge test --no-match-path 'test/forking/*'` | 18 suites, 293 passed, 0 failed, 0 skipped |
 | the same, built for `paris` | `FOUNDRY_EVM_VERSION=paris forge test --no-match-path 'test/forking/*'` | 18 suites, 293 passed, 0 failed |
 | of which `test/connectors/*` | | 94: access and codec 29, deposit 36, redemption 26, invariants 3 |
-| deploy configuration | `npm run test:deploy` | 92 passed, 0 failed; 69 of them in `TronEntryConfig.test.ts` |
+| deploy configuration | `npm run test:deploy` | 115 passed, 0 failed; 69 of them in `TronEntryConfig.test.ts` |
+| the ops service | `npm run typecheck && npm test` in `ops/`, after `hardhat compile` | 120 passed, 0 failed |
 | types of the new TypeScript | `tsc --noEmit`, strict | clean. Not a CI step |
 | TRON build | `npm run compile:tron` | solc 0.8.24, `istanbul`: compiled |
 | Slither gate of CI | `slither contracts --compile-force-framework foundry --filter-paths '(^\|/)(node_modules\|lib)/' --fail-high` | exit 0, 225 results, no High left untriaged |
+
+The ops row belongs here because one of its tests reads this change:
+`ops/src/errors.json` is the list of custom errors of the compiled contracts,
+and the test compares it with the artifacts.
 
 The `paris` run matters because of what is shipped: the deploy script deploys
 the Hardhat build, and Hardhat builds for `paris`. The runtime of
@@ -111,9 +119,10 @@ What is live is deBridge on Base and USDC; nothing here executes on TRON.
 
 ## Fork rehearsal of the deploy tooling
 
-`scripts/tron-entry/rehearsal/run.sh`, run twice, on forks of Base at blocks
-65,943,300 and 65,944,272. Both passed. It runs the real phase 2 script and
-then drives the connector that script deployed.
+`scripts/tron-entry/rehearsal/run.sh`, run on forks of Base at blocks
+65,943,300 and 65,944,272, and once more after the merge of `dev` at block
+66,343,865. All three passed. It runs the real phase 2 script and then drives
+the connector that script deployed.
 
 Phase 2:
 
@@ -130,8 +139,9 @@ recorded one, a vault that is not an `EpochVault`, and a minimum below the
 vault's own. A change of limits and an offer of ownership were applied by a
 re-run, and the deployer stayed owner until acceptance.
 
-The flow, 65 checks, against the fork's copy of the stand vault
-`0x33c4F5Efc49DCEa72bfA8Fe62e5Cb7B3226d7cB6` and of deBridge:
+The flow, 55 of the run's 65 checks, against the fork's copy of the stand vault
+`0x33c4F5Efc49DCEa72bfA8Fe62e5Cb7B3226d7cB6` and of deBridge. The gas is that of
+the run at block 65,944,272; the run after the merge gave the same figures:
 
 | Step | Gas |
 |---|---|
@@ -199,19 +209,54 @@ envelope the codec builds, with success required and delayed execution off, and
 `srcAllowedCancelBeneficiary` sets the cancel beneficiary. The API simulates
 the hook, so it builds such an order only for a connector that exists.
 
+## The merge of `dev`
+
+`dev` (`2c9615c`) was merged into the branch on 2026-12-05 (`4373de1`). `dev`
+was 35 commits ahead of the branch point and changed nothing under
+`contracts/`: fork tests of other parts of the system, deploy tests, `ops/`,
+scripts and documents. The one file both sides changed was `package.json`,
+where each had added npm scripts after the same line. Both groups are kept.
+
+Repeated on the merged tree, from a clean checkout with the dependencies
+installed from the lockfile and no `.env`, in the order of the CI job
+`contracts-and-ops`:
+
+| Step | Result |
+|---|---|
+| `npm ci --ignore-scripts` | installs: the lockfile matches the merged `package.json` |
+| `hardhat compile` | 101 Solidity files, `paris` |
+| `forge test --no-match-path 'test/forking/*'` | 18 suites, 293 passed |
+| `npm run test:deploy` | 115 passed: the 92 of the branch and 23 of `dev` |
+| `npm run typecheck && npm test` in `ops/` | 120 passed, once the error list was regenerated |
+| `npm run compile:tron` | compiled |
+
+The job's last command, `npm audit` in `ops/`, was not run. It reads the
+advisory database of the day and nothing of this change.
+
+Also repeated, in the working tree: the forge selection built for `paris`, the
+Slither gate, the fork suite (12 passed) and the rehearsal, which passed on a
+fork at block 66,343,865 with the gas figures of the earlier runs.
+
+Not repeated: the planted faults, the run on the vault code of `main`, the
+reads from TRON and the deBridge API probes. The merge changed no contract, no
+test of the connector and no script of the stage.
+
 ## The vault code of `main`
 
-`main` (`ba66f9f`) is 60 commits ahead of the merge base and changes the vault
-in `EpochVaultLogic` and `TickAccountant` (audit items HUB-1, HUB-2 and HUB-8).
-The vault interfaces are unchanged. With this branch's connector, tests and
-fixture copied onto `main`:
+This change goes into `dev`, and nothing of it touches `main`. `main`
+(`ba66f9f`) has 27 commits that the merged branch does not have. They change
+the vault in `EpochVaultLogic` and `TickAccountant` (audit items HUB-1, HUB-2
+and HUB-8) and, outside the vault, `ChainAgent` and `CctpV2Adapter`. The vault
+interfaces are unchanged. On 2026-12-04, with this branch's connector, tests
+and fixture copied onto `main`:
 
 - `forge test --no-match-path 'test/forking/*'`: 21 suites, 304 passed, 0
   failed, 1 skipped. The skipped test is `main`'s own fork test of a CCTP
   message and needs an RPC.
 - The fork suite above: 12 passed.
 
-The stand vault runs the code of this branch, not of `main`.
+The stand vault runs the contracts of this branch, which outside
+`contracts/connectors/` are exactly those of `dev`, not those of `main`.
 
 ## Claims retracted during the work
 
@@ -245,6 +290,13 @@ The stand vault runs the code of this branch, not of `main`.
   is the run after that.
 - **The Slither triage of the branch.** All eleven entries pointed at functions
   that no longer exist, so the gate was passing on nothing.
+- **"The CI steps pass on a clean checkout."** The first clean-checkout runs
+  stopped before the last step of the CI job, the tests of `ops/`, on the
+  ground that the change does not touch `ops/`. It does: `ops/src/errors.json`
+  is generated from the compiled contracts and still listed the errors of the
+  previous connector. Run in full, the step failed with 119 of 120. The list
+  was regenerated with `ops/scripts/extract-errors.js` from a clean build:
+  eight errors leave, thirty enter, none of `dev`'s is lost.
 
 ## Not verified, and why
 
@@ -271,4 +323,12 @@ The stand vault runs the code of this branch, not of `main`.
 - **The process that makes the permissionless calls.** The cross-chain
   service in `ops/` does not know the entry. The README lists what has to be
   done; until a process does it, a stage is run by hand.
-- **A merge with `main`.** Only `package.json` was changed on both sides.
+- **A merge with `main`.** It is not part of this change. A trial merge of the
+  merged branch with `main` (`ba66f9f`) reports no conflict, and the suites
+  were run on `main`'s vault code as described above, but not on a merged
+  tree.
+- **The image of the ops service.** The workflow `crosschain-ops.yml` builds
+  it and runs the ops tests inside it. No Docker daemon was available here, so
+  that build was left to CI. The change reaches the image only through
+  `ops/src/errors.json`, which loads in ethers as 140 errors with 140 distinct
+  selectors.

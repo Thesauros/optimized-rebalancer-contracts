@@ -86,6 +86,8 @@ production deployment and this change sends nothing to any network.
   behave as before.
 - `slither.db.json`: the triage entries of the removed code are replaced by
   those of the new code.
+- `ops/src/errors.json`: regenerated. It lists the custom errors of the
+  compiled contracts, and the ops tests compare it with the artifacts.
 - `contracts/connectors/README.md`.
 
 ## Acceptance
@@ -102,6 +104,8 @@ production deployment and this change sends nothing to any network.
 - The invariant campaigns hold with no reverting handler call: backing, the
   ledgers, and every holder can leave.
 - `npm run test:deploy` is green.
+- The CI job `contracts-and-ops` passes as a whole on a clean checkout with the
+  dependencies installed from the lockfile, the tests of `ops/` included.
 - `npm run compile:tron` is green and the TRON bytecode contains no opcode
   newer than Istanbul.
 - The Slither gate of CI exits 0, every High finding triaged in writing.
@@ -123,9 +127,10 @@ production deployment and this change sends nothing to any network.
   `ops/` does not know the entry, and teaching it is a change of its own.
 - The client that builds a deposit order and obtains its quote.
 - A production deployment, and a production vault as the target.
-- Merging `main` into this branch. `main` is 60 commits ahead and carries the
-  audit fixes of the vault; the connector's suites were run against that code
-  and the result is in `verification.md`.
+- Anything on `main`. The change goes into `dev`. `main` has 27 commits the
+  branch does not have, among them the audit fixes of the vault; the
+  connector's suites were run against that code and the result is in
+  `verification.md`.
 - Anything invested on TRON, and entry networks other than TRON.
 - A wrapper on TRON that takes USDT in one call. It can be added later at a
   higher energy cost per deposit.

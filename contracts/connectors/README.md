@@ -206,6 +206,11 @@ The deploy scripts ship the Hardhat build, which targets EVM `paris`, as every
 live cross-chain contract does. `FOUNDRY_EVM_VERSION=paris forge test` runs the
 suites on that same code.
 
+A change to a custom error of these contracts changes `ops/src/errors.json`,
+the list the ops service names reverts with. Regenerate it with
+`npx hardhat compile && node ops/scripts/extract-errors.js`; the ops tests fail
+on drift.
+
 ## Measured on 2026-12-04
 
 | What | Value |
