@@ -205,6 +205,7 @@ tl execute 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F6067
 ## Gas funding on 2026-12-05 (read from the chain)
 
 The agent sent none of these three transactions: its authorization does not cover moving funds.
+The owner made them: the owner reported the funding, and confirmed the self-transfer when asked.
 
 - Base block 66393622, 11:11:40 UTC: the governance account paid 0.006 ETH into the bridge deposit
   contract `0x4cD00E387622C35bDDB9b4c962C136462338BC31`, transaction
@@ -216,8 +217,8 @@ The agent sent none of these three transactions: its authorization does not cove
   0.0000225 ETH there.
 - Ethereum block 26563596, 11:12:35 UTC: the governance account sent 0.004 ETH to itself,
   transaction `0x12ac9908acfe53518fdbbcc684e3633ab239469cb491ac7ce849e56b13e7a036`, account nonce 85,
-  21 000 gas. It moved nothing and cost 0.0000332 ETH. The owner was asked on 2026-12-05 whether it
-  was theirs; see "Open points".
+  21 000 gas. It moved nothing and cost 0.0000332 ETH. Asked on 2026-12-05 whether it was theirs,
+  the owner answered: "yes, that was me".
 
 ## Fork rehearsal
 
@@ -258,11 +259,6 @@ bucket, the unfunded Ethereum wallet, an execute before the ETA and a hub route 
 
 ## Open points
 
-- **A transaction of the governance key the agent did not send.** The 0.004 ETH self-transfer on
-  Ethereum of 2026-12-05 11:12:35 UTC (section "Gas funding") came 48 seconds after the bridged
-  funds arrived, which fits the owner working in a wallet at that moment. Only the owner can
-  confirm it. If it was not the owner, someone else holds the key that owns the three Timelocks and
-  runs the keeper and nav services.
 - **Bucket size.** One 25 000 USDC transfer empties a route's bucket; the next full-size transfer on
   that route passes a day later, smaller ones as the bucket refills. Two full-size transfers a day
   per route take a 50 000 USDC bucket and another Timelock operation.
