@@ -174,6 +174,12 @@ tl execute 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F6067
 - The ops keeper and nav services send four transactions an hour from the governance account on
   Base (`closeEpoch`, `clearRedeems`, `clearDeposits`, the Tick), within about 40 seconds. Send the
   Base transactions outside that minute; on 2026-12-05 it fell at 08:27 to 08:28 UTC.
+- Those services count nonces locally (`NonceManager` in `ops/src/config.ts`) and re-read the chain
+  only after a failed iteration. After any transaction sent from that account by someone else, the
+  next keeper iteration therefore fails once with "nonce has already been used", resets, and the
+  cycle completes about a minute later. Seen on 2026-12-04 12:07 to 12:09 UTC after the owner's
+  manual transactions: one failed iteration, then Tick 1116 and the three keeper transactions.
+  Expect the same once after the queue transactions on Base and once after the executes.
 
 ## Live state on 2026-12-05 08:35 UTC (read-only)
 
