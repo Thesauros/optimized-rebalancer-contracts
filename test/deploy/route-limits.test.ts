@@ -6,6 +6,7 @@ import { CHAINS, type ChainKey } from '../../scripts/prepare-c01-adapter-replace
 import {
   CONFIGURE_ROUTE, buildRouteLimitsPlan, limitsOf, parseArgs, type LimitCall, type Limits, type LimitsSnapshot,
 } from '../../scripts/prepare-route-limits';
+import { AUTHORIZED, assertAuthorized, parseArgs as parseSenderArgs } from '../../scripts/execute-route-limits';
 
 const coder = AbiCoder.defaultAbiCoder();
 const reg = fullNetworks();
@@ -185,4 +186,89 @@ test('arguments: only ETAs and the output directory', () => {
   assert.throws(() => parseArgs(['--eta', 'soon']), /--eta must be unix seconds/);
   assert.throws(() => parseArgs(['--private-key', '0x01']), /only reads chain state and cannot sign or send/);
   assert.throws(() => parseArgs(['--eta']), /unsupported argument/);
+});
+
+// ---- the sender (scripts/execute-route-limits.ts) ----------------------------------------------
+
+const planCalls = () => {
+  const plan = buildRouteLimitsPlan(all());
+  return Object.fromEntries(CHAINS.flatMap((k) => plan.plans[k].calls.map((c) => [`${c.route.src}-${c.route.dst}`, c]))) as Record<string, LimitCall>;
+};
+const idOf = (target: string, signature: string, data: string, eta: number) =>
+  keccak256(coder.encode(['address', 'uint256', 'string', 'bytes', 'uint256'], [target, 0, signature, data, eta]));
+/** A copy of `c` whose queue and execute transactions carry other Timelock arguments, with a matching id. */
+function recall(c: LimitCall, edit: { target?: string; signature?: string; data?: string; eta?: number }): LimitCall {
+  const n = { target: c.target, signature: c.signature, data: c.data, eta: c.eta, ...edit };
+  const tuple = [n.target, 0, n.signature, n.data, n.eta];
+  return { ...c, ...n, transactionId: idOf(n.target, n.signature, n.data, n.eta),
+    queue: { ...c.queue, data: timelockIface.encodeFunctionData('queue', tuple) }, execute: { ...c.execute, data: timelockIface.encodeFunctionData('execute', tuple) } };
+}
+
+test('sender: the authorization is the plan, all four routes and both steps', { skip: PROFILE !== 'stand' }, () => {
+  const calls = planCalls();
+  assert.deepEqual(Object.keys(calls).sort(), Object.keys(AUTHORIZED.routes).sort());
+  for (const [name, c] of Object.entries(calls)) {
+    const route = AUTHORIZED.routes[name];
+    const m = manifests[route.network];
+    assert.equal(route.chainId, reg[route.network].chainId);
+    assert.deepEqual([route.timelock, route.agent, AUTHORIZED.signer], [m.contracts.Timelock, m.contracts.ChainAgent, m.deployer]);
+    assert.equal(route.routeId, c.route.id);
+    assert.deepEqual({ ...AUTHORIZED.args, enabled: undefined }, { enabled: undefined, maxFeeBps: BigInt(c.after.maxFeeBps), maxPerTransfer: BigInt(c.after.maxPerTransfer),
+      capacity: BigInt(c.after.capacity), refillPerSecond: BigInt(c.after.refillPerSecond) });
+    assert.equal(AUTHORIZED.args.enabled, true);
+    assertAuthorized(name, 'queue', c);
+    assertAuthorized(name, 'execute', c);
+  }
+});
+
+test('sender: refuses every transaction the owner did not authorize', { skip: PROFILE !== 'stand' }, () => {
+  const calls = planCalls();
+  const c = calls['base-arbitrum'];
+  const refuses = (label: string, name: string, step: string, call: LimitCall, why: RegExp) =>
+    assert.throws(() => assertAuthorized(name, step as 'queue', call), (e: Error) => why.test(e.message) && /does not cover this transaction/.test(e.message), label);
+  const args = (over: Partial<Record<'id' | 'enabled' | 'fee' | 'per' | 'cap' | 'refill', unknown>>) => coder.encode(['bytes32', 'bool', 'uint16', 'uint128', 'uint128', 'uint128'],
+    [over.id ?? c.route.id, over.enabled ?? true, over.fee ?? 10, over.per ?? 25_000_000_000n, over.cap ?? 25_000_000_000n, over.refill ?? 289_351n]);
+
+  for (const step of ['queue', 'execute']) {
+    refuses('a larger per-transfer limit', 'base-arbitrum', step, recall(c, { data: args({ per: 25_000_000_001n }) }), /arguments differ/);
+    refuses('a larger bucket', 'base-arbitrum', step, recall(c, { data: args({ cap: 50_000_000_000n }) }), /arguments differ/);
+    refuses('another refill', 'base-arbitrum', step, recall(c, { data: args({ refill: 289_352n }) }), /arguments differ/);
+    refuses('another fee cap', 'base-arbitrum', step, recall(c, { data: args({ fee: 11 }) }), /arguments differ/);
+    refuses('disabling the route', 'base-arbitrum', step, recall(c, { data: args({ enabled: false }) }), /arguments differ/);
+    refuses('another route id', 'base-arbitrum', step, recall(c, { data: args({ id: calls['base-mainnet'].route.id }) }), /arguments differ/);
+    refuses('trailing argument bytes', 'base-arbitrum', step, recall(c, { data: c.data + '00'.repeat(32) }), /arguments differ/);
+    refuses('another target', 'base-arbitrum', step, recall(c, { target: manifests.base.contracts.EpochVault }), /not the chain's ChainAgent/);
+    refuses('another function of the agent', 'base-arbitrum', step, recall(c, { signature: 'disableRoute(bytes32)' }), /signature/);
+    refuses('the raw form', 'base-arbitrum', step, recall(c, { signature: '', data: agentIface.getFunction('configureRoute')!.selector + c.data.slice(2) }), /signature/);
+    refuses('the route of another name', 'base-arbitrum', step, calls['base-mainnet'], /arguments differ/);
+    refuses('a spoke call sent to the hub Timelock', 'arbitrum-base', step, { ...calls['arbitrum-base'], [step]: { ...calls['arbitrum-base'][step as 'queue'], to: manifests.base.contracts.Timelock } }, /not the chain's Timelock/);
+    refuses('another sender', 'base-arbitrum', step, { ...c, [step]: { ...c[step as 'queue'], from: manifests.base.contracts.ChainAgent } }, /not the governance account/);
+    refuses('value', 'base-arbitrum', step, { ...c, [step]: { ...c[step as 'queue'], value: '1' } }, /carries value/);
+    refuses('an ETA that is not the calldata\'s', 'base-arbitrum', step, { ...c, eta: c.eta + 1 }, /ETA in the calldata/);
+    refuses('an id that is not the call\'s', 'base-arbitrum', step, { ...c, transactionId: calls['base-mainnet'].transactionId }, /operation id/);
+    refuses('bytes after the calldata', 'base-arbitrum', step, { ...c, [step]: { ...c[step as 'queue'], data: c[step as 'queue'].data + '00' } }, /canonical encoding/);
+    refuses('plan fields that differ from the calldata', 'base-arbitrum', step, { ...c, target: manifests.base.contracts.EpochVault }, /plan fields differ/);
+    for (const name of ['arbitrum-mainnet', 'base', '__proto__', 'constructor', '']) refuses(`route name "${name}"`, name, step, c, /not one of the authorized routes/);
+  }
+  refuses('cancel in place of queue', 'base-arbitrum', 'queue', { ...c, queue: c.cancel }, /not Timelock\.queue/);
+  refuses('execute in place of queue', 'base-arbitrum', 'queue', { ...c, queue: c.execute }, /not Timelock\.queue/);
+  refuses('queue in place of execute', 'base-arbitrum', 'execute', { ...c, execute: c.queue }, /not Timelock\.execute/);
+  refuses('a step that is not queue or execute', 'base-arbitrum', 'cancel', c, /not an authorized step/);
+});
+
+test('sender arguments: a plan, a step and authorized routes; --broadcast needs an evidence file', () => {
+  const base = ['--plan', '/tmp/plan', '--step', 'queue', '--routes', 'base-arbitrum,arbitrum-base'];
+  assert.deepEqual(parseSenderArgs(base), { plan: '/tmp/plan', step: 'queue', routes: ['base-arbitrum', 'arbitrum-base'], broadcast: false, forkTest: false,
+    out: undefined, maxBaseFeeGwei: undefined, minQueueMargin: 300 });
+  assert.deepEqual(parseSenderArgs([...base, '--broadcast', '--out', '/tmp/e.json', '--max-base-fee-gwei', '7.5', '--min-queue-margin', '600', '--fork-test']),
+    { plan: '/tmp/plan', step: 'queue', routes: ['base-arbitrum', 'arbitrum-base'], broadcast: true, forkTest: true, out: '/tmp/e.json', maxBaseFeeGwei: '7.5', minQueueMargin: 600 });
+  assert.throws(() => parseSenderArgs([...base, '--broadcast']), /--broadcast needs --out/);
+  assert.throws(() => parseSenderArgs(['--plan', '/tmp/plan', '--step', 'cancel', '--routes', 'base-arbitrum']), /--step queue\|execute/);
+  assert.throws(() => parseSenderArgs(['--step', 'queue', '--routes', 'base-arbitrum']), /--plan/);
+  assert.throws(() => parseSenderArgs(['--plan', '/tmp/plan', '--step', 'queue']), /--routes takes/);
+  assert.throws(() => parseSenderArgs(['--plan', '/tmp/plan', '--step', 'queue', '--routes', 'base-arbitrum,arbitrum-mainnet']), /--routes takes/);
+  assert.throws(() => parseSenderArgs(['--plan', '/tmp/plan', '--step', 'queue', '--routes', 'base-arbitrum,base-arbitrum']), /each once/);
+  assert.throws(() => parseSenderArgs([...base, '--private-key', '0x01']), /unsupported argument/);
+  assert.throws(() => parseSenderArgs([...base, '--step', 'execute']), /given twice/);
+  assert.throws(() => parseSenderArgs([...base, '--max-base-fee-gwei', 'low']), /number of gwei/);
 });
