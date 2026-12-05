@@ -2,8 +2,8 @@
 
 Change: `crosschain-route-limits-20261204`.
 
-**State on 2026-12-05 08:35 UTC.** Three of the four Timelock operations are queued with ETA
-2026-12-06 09:30:00 UTC. The Ethereum one waits for gas on the governance account. Nothing is
+**State on 2026-12-05 11:20 UTC.** All four Timelock operations are queued. The three on Base and
+Arbitrum carry ETA 2026-12-06 09:30:00 UTC, the Ethereum one 2026-12-06 13:00:00 UTC. Nothing is
 executed yet: every live route still carries 100 USDC per transfer.
 
 ## In short
@@ -27,7 +27,8 @@ lapsed unqueued on 2026-12-04 (queue windows closed at 10:29:41 and 19:00:00 UTC
 2026-12-04 who sends the operations, the owner answered on 2026-12-05 (before 08:17 UTC): "send them
 yourself". The option read: a one-off exception to the rule; exactly eight verified transactions,
 four to queue and four to execute a day later, signed with `DEPLOYER_PRIVATE_KEY` from `.env` on
-the ops server, after a check that it is the key of the governance account.
+the ops server, after a check that it is the key of the governance account. On 2026-12-05, after
+funding the account on Ethereum (11:11 UTC), the owner wrote "funded" and "carry it out".
 
 `scripts/execute-route-limits.ts` holds that decision as `AUTHORIZED` (signer, the three Timelocks,
 the three agents, the four route ids, the limits) and refuses every other transaction. The
@@ -45,20 +46,29 @@ refill 2 314 -> 289 351 units per second.
 | Arbitrum -> Base | `0xb62ad11a8eeeafc80c0982720b71ab0d2b859a369a6cd4dd6ced57d6195f3397` | `0x8c487046bc61181ecc7f00b53cf93f5913912dc43d7870ee8187f5f9cbb350eb`, Arbitrum block 530387249, 08:33:07 UTC | queued |
 | Base -> Arbitrum | `0x203461ced7291b25a09586c37a62a7b31ded07b7b981bfa272796a2caf69f738` | `0x014bd73f8504d6c0596376fa1e49c783f4e93f035537b313d0a4701c15a94982`, Base block 66346159, 08:33:27 UTC | queued |
 | Base -> Ethereum | `0x04ee0f91b6542f36aad8e057dd3f25c2e58e7c1a8337c67f88ad3ece46d00276` | `0x818602c7ec99f86575ac9bb29f2ebcf9c52e0997c88bbd8c8eb1527570696432`, Base block 66346201, 08:33:35 UTC | queued |
-| Ethereum -> Base | set when it is queued | none | waits for gas |
+| Ethereum -> Base | `0xb4e3338799d2d13b5815040f4ef2e882768b09a80bba271e90a6a1af984e1e58` | `0xacc82ca256af5fb098b537305872c8dcc8e783c5d123090c4ad1e3e1f28f443a`, Ethereum block 26563620, 11:17:23 UTC | queued |
 
 | | Value |
 |---|---|
-| ETA of the three queued operations | 1796549400 = 2026-12-06 09:30:00 UTC |
+| ETA of the three operations on Base and Arbitrum | 1796549400 = 2026-12-06 09:30:00 UTC |
 | Execute them no later than | 2026-12-20 09:30:00 UTC (ETA + 14 days, `GRACE_PERIOD`) |
-| ETA of the Ethereum operation | at least 24 hours after its own queue transaction |
-| Plan bundle the queue transactions were sent from | `deployments/plans/crosschain-route-limits-2026-12-05T08-28-57-356Z` |
-| Evidence | `queue-arbitrum-20261205.json`, `queue-base-20261205.json` in this directory |
+| ETA of the Ethereum operation | 1796562000 = 2026-12-06 13:00:00 UTC |
+| Execute it no later than | 2026-12-20 13:00:00 UTC |
+| Plan bundle for every execute | `deployments/plans/crosschain-route-limits-2026-12-05T11-16-43-808Z` |
+| Evidence | `queue-arbitrum-20261205.json`, `queue-base-20261205.json`, `queue-mainnet-20261205.json` in this directory |
+
+Two bundles are in the tree. The three queue transactions of 08:33 UTC were sent from
+`...2026-12-05T08-28-57-356Z`. Its Ethereum operation (id `0xd34cfd3b...3192`, ETA 09:30 UTC) was
+never queued: the account had no gas there until 11:11 UTC, and that id's queue window closed at
+09:30 UTC. `...2026-12-05T11-16-43-808Z` keeps the ETA and the ids of the three and gives the
+Ethereum operation its own ETA; the Ethereum queue transaction was sent from it.
 
 Each queue transaction: status 1, sender the governance account, one `Queued` event with the id,
 target, signature, data and ETA of the plan; `queued(id)` reads true; the route settings did not
-change. Read back with `cast` separately from the sender's own checks. The Base evidence records a
-dirty tree because the Arbitrum evidence file, written a minute earlier, was not committed yet.
+change. Read back with `cast` separately from the sender's own checks. The Ethereum id was also
+recomputed with `cast` from target, value, signature, data and ETA before sending. The Ethereum
+transaction used 59 929 gas and cost 0.0000754 ETH. The Base evidence records a dirty tree because
+the Arbitrum evidence file, written a minute earlier, was not committed yet.
 
 | Chain | Route | Route id | ChainAgent (target) | Timelock |
 |---|---|---|---|---|
@@ -69,18 +79,14 @@ dirty tree because the Arbitrum evidence file, written a minute earlier, was not
 
 ## What is left
 
-1. **Gas on Ethereum (owner).** The governance account `0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D`
-   holds 0.0000225 ETH on Ethereum. Queue plus execute take about 126 000 gas there: 0.00009 ETH at
-   the 0.65 gwei base fee of 2026-12-05 08:30 UTC, and the base fee stood at 160 to 367 gwei for an
-   hour late on 2026-12-04. Send 0.003 ETH on Ethereum mainnet (chain id 1): it covers both
-   transactions up to a base fee of about 10 gwei. The sender refuses above 15 gwei unless
-   `--max-base-fee-gwei` says otherwise.
-2. **Queue Ethereum -> Base** once the gas is there. It gets its own ETA.
-3. **Execute from 2026-12-06 09:30 UTC:** Arbitrum -> Base, then Base -> Arbitrum.
-4. **Execute from the Ethereum operation's ETA:** Ethereum -> Base, then Base -> Ethereum. A hub
-   route raised before its return route lets capital reach a spoke faster than it can come back, so
+1. **Execute from 2026-12-06 09:30 UTC:** Arbitrum -> Base, then Base -> Arbitrum.
+2. **Execute from 2026-12-06 13:00 UTC:** Ethereum -> Base, then Base -> Ethereum. A hub route
+   raised before its return route lets capital reach a spoke faster than it can come back, so
    Base -> Ethereum waits although its own ETA has passed. It stays executable until 2026-12-20.
-5. **After the last execute:** merge this branch (`deploy/crosschain/registry.ts`, stand profile,
+   The Ethereum execute takes about 66 000 gas; the account holds 0.0058 ETH there, enough up to
+   the 15 gwei base fee above which the sender refuses unless `--max-base-fee-gwei` says otherwise
+   (the base fee stood at 160 to 367 gwei for an hour late on 2026-12-04).
+3. **After the last execute:** merge this branch (`deploy/crosschain/registry.ts`, stand profile,
    already carries the new values), ship an ops build made from that registry, and record the
    transactions here.
 
@@ -89,8 +95,10 @@ dirty tree because the Arbitrum evidence file, written a minute earlier, was not
 `CROSSCHAIN_PROFILE=stand` in every command. Without `--broadcast` the tool signs nothing: it checks,
 simulates and prices. Run that first each time.
 
+From 2026-12-06 09:30 UTC, the Arbitrum pair:
+
 ```bash
-P=deployments/plans/crosschain-route-limits-2026-12-05T08-28-57-356Z
+P=deployments/plans/crosschain-route-limits-2026-12-05T11-16-43-808Z
 D=changes/crosschain-route-limits-20261204
 npm run execute:route-limits -- --plan $P --step execute --routes arbitrum-base
 npm run execute:route-limits -- --plan $P --step execute --routes arbitrum-base --broadcast --out $D/execute-arbitrum-20261206.json
@@ -98,19 +106,22 @@ npm run execute:route-limits -- --plan $P --step execute --routes base-arbitrum
 npm run execute:route-limits -- --plan $P --step execute --routes base-arbitrum --broadcast --out $D/execute-base-arbitrum-20261206.json
 ```
 
-The Ethereum operation needs a bundle that carries its ETA. The other two chains keep theirs:
+From 2026-12-06 13:00 UTC, the Ethereum pair, with the same `P` and `D`:
 
 ```bash
-ETA_ETH=$(( ($(date +%s) / 3600 + 26) * 3600 ))
-npm run prepare:route-limits -- --eta-base 1796549400 --eta-arbitrum 1796549400 --eta-mainnet $ETA_ETH
+npm run execute:route-limits -- --plan $P --step execute --routes mainnet-base
+npm run execute:route-limits -- --plan $P --step execute --routes mainnet-base --broadcast --out $D/execute-mainnet-20261206.json
+npm run execute:route-limits -- --plan $P --step execute --routes base-mainnet
+npm run execute:route-limits -- --plan $P --step execute --routes base-mainnet --broadcast --out $D/execute-base-mainnet-20261206.json
 ```
 
-Then `--plan <the new bundle> --step queue --routes mainnet-base`, a day later
-`--step execute --routes mainnet-base`, and last `--step execute --routes base-mainnet`.
+A spoke and its hub route go in separate runs: the hub check reads the return route at the start
+of a run.
 
-Read-only state at any time: `npm run prepare:route-limits -- --eta 1796549400 --out <new dir>`
-prints `queued`, `executable` and `done` for each operation (`--eta-mainnet <ETA>` once the Ethereum
-operation has its own).
+The bundle was made with
+`npm run prepare:route-limits -- --eta-base 1796549400 --eta-arbitrum 1796549400 --eta-mainnet 1796562000`.
+The same command with `--out <new dir>` is the read-only state check at any time: it prints
+`queued`, `executable` and `done` for each operation.
 
 Before each transaction the tool compares the bundle's call byte for byte with a fresh plan for the
 same ETA, checks it against `AUTHORIZED`, checks that the key is the Timelock owner's, simulates,
@@ -145,18 +156,11 @@ tl execute 0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948 0x10DaB1A9BB794A53849D295f
 tl execute 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83 0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866 $BASE_RPC
 ```
 
-Queue the Ethereum operation (keep the number the second line prints):
+Execute the Ethereum pair, from 2026-12-06 13:00 UTC. The Ethereum operation has its own ETA, the
+Base one keeps the earlier ETA:
 
 ```bash
-ETA=$(( ($(date +%s) / 3600 + 26) * 3600 ))
-echo "ETA=$ETA"
-tl queue 0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc 0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4 0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab $ETH_RPC
-```
-
-Execute the Ethereum pair, from that ETA. Set `ETA` to the number printed above for the first line,
-then to the Base ETA for the second:
-
-```bash
+ETA=1796562000
 tl execute 0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc 0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4 0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab $ETH_RPC
 ETA=1796549400
 tl execute 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83 0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51 $BASE_RPC
@@ -164,8 +168,10 @@ tl execute 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F6067
 
 ## What the monitor shows
 
-- From the queue to the execute: `timelock.base` and `timelock.arbitrum` read `warn`, "queued
-  governance tx: configureRoute... eta 2026-12-06T09:30". Expected.
+- From the queue to the execute: `timelock.base`, `timelock.arbitrum` and `timelock.mainnet` read
+  `warn`, "queued governance tx: configureRoute... eta 2026-12-06T09:30" (13:00 on mainnet).
+  Expected. On 2026-12-05 11:18 UTC the monitor read 69 checks, none critical, seven warnings: these
+  three, the three stand-mode notes and `gas.deployer.arbitrum`.
 - From the execute of a route until the new ops image runs: `governance.<chain>` reads `crit`.
   `ops/src/checks/deployment.ts` compares each route's `maxPerTransfer` and `capacity` with the
   registry inside the running image, built with 100 / 200. Ship the new build right after the last
@@ -173,23 +179,45 @@ tl execute 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F6067
   way round while the old limits are live.
 - The ops keeper and nav services send four transactions an hour from the governance account on
   Base (`closeEpoch`, `clearRedeems`, `clearDeposits`, the Tick), within about 40 seconds. Send the
-  Base transactions outside that minute; on 2026-12-05 it fell at 08:27 to 08:28 UTC.
+  Base transactions outside that minute. The cycle comes about 54 seconds later every hour: the
+  Tick landed at 09:29:01 and 10:29:55 UTC on 2026-12-05, which puts the cycles of 2026-12-06 near
+  09:50 and 12:53 UTC if the drift holds. Read the operators' log before a Base transaction.
 - Those services count nonces locally (`NonceManager` in `ops/src/config.ts`) and re-read the chain
   only after a failed iteration. After any transaction sent from that account by someone else, the
   next keeper iteration therefore fails once with "nonce has already been used", resets, and the
   cycle completes about a minute later. Seen on 2026-12-04 12:07 to 12:09 UTC after the owner's
-  manual transactions: one failed iteration, then Tick 1116 and the three keeper transactions.
-  Expect the same once after the queue transactions on Base and once after the executes.
+  manual transactions (one failed iteration, then Tick 1116 and the three keeper transactions) and
+  on 2026-12-05 09:28 to 09:29 UTC after the two queue transactions on Base (failed iteration at
+  09:28:17, Tick 1138 at 09:29:01, the keeper's three at 09:29:23 to 09:29:29). Expect the same
+  once after each run of executes on Base.
 
-## Live state on 2026-12-05 08:35 UTC (read-only)
+## Live state on 2026-12-05 11:20 UTC (read-only)
 
 - All four routes: enabled, on the manifest adapters and peer agents, 10 bps, 100 USDC / 200 USDC /
   2 314 per second.
 - Timelock owner on all three chains: the governance EOA `0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D`,
   no code on any chain (CFG-1 stays cleared), delay 86 400 s. `DEPLOYER_PRIVATE_KEY` is its key.
-- Vault: NAV 51 368 USDC (Tick 1137 of 08:28 UTC).
-- Governance gas: 0.0087 ETH on Base, 0.000100 ETH on Arbitrum (one transaction there costs about
-  0.0000013 ETH), 0.0000225 ETH on Ethereum.
+- Vault: NAV 51 368 USDC (Tick 1139 of 10:29 UTC).
+- Governance gas: 0.0027 ETH on Base (one ops cycle of four transactions cost 0.0000063 ETH at
+  10:29 UTC), 0.000100 ETH on Arbitrum (one transaction there costs about 0.0000013 ETH),
+  0.0058 ETH on Ethereum.
+
+## Gas funding on 2026-12-05 (read from the chain)
+
+The agent sent none of these three transactions: its authorization does not cover moving funds.
+
+- Base block 66393622, 11:11:40 UTC: the governance account paid 0.006 ETH into the bridge deposit
+  contract `0x4cD00E387622C35bDDB9b4c962C136462338BC31`, transaction
+  `0xb1e54fdf0283a9d907e8cd6eb06e674cd2c986a9e4b429b494d404e12642ef23`, account nonce 5108. The call
+  names the governance account and the id `0xd2d61b93...fd79`.
+- Ethereum block 26563592, 11:11:47 UTC: `0xabb2aCD3BE814a80e502575d6c1Dc5F789e9cd10` paid
+  0.005915488 ETH to the governance account with the same id as calldata, transaction
+  `0x0e83cfb86122f24a03d719e00189d98bc15e923023ce2a505f0bdf6d76e7b58c`. Before it the account held
+  0.0000225 ETH there.
+- Ethereum block 26563596, 11:12:35 UTC: the governance account sent 0.004 ETH to itself,
+  transaction `0x12ac9908acfe53518fdbbcc684e3633ab239469cb491ac7ce849e56b13e7a036`, account nonce 85,
+  21 000 gas. It moved nothing and cost 0.0000332 ETH. The owner was asked on 2026-12-05 whether it
+  was theirs; see "Open points".
 
 ## Fork rehearsal
 
@@ -230,6 +258,11 @@ bucket, the unfunded Ethereum wallet, an execute before the ETA and a hub route 
 
 ## Open points
 
+- **A transaction of the governance key the agent did not send.** The 0.004 ETH self-transfer on
+  Ethereum of 2026-12-05 11:12:35 UTC (section "Gas funding") came 48 seconds after the bridged
+  funds arrived, which fits the owner working in a wallet at that moment. Only the owner can
+  confirm it. If it was not the owner, someone else holds the key that owns the three Timelocks and
+  runs the keeper and nav services.
 - **Bucket size.** One 25 000 USDC transfer empties a route's bucket; the next full-size transfer on
   that route passes a day later, smaller ones as the bucket refills. Two full-size transfers a day
   per route take a 50 000 USDC bucket and another Timelock operation.
