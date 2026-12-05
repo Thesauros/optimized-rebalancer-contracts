@@ -31,6 +31,38 @@
   "type": "error"
  },
  {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "amount",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "min",
+    "type": "uint256"
+   }
+  ],
+  "name": "AmountBelowMinimum",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "amount",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "min",
+    "type": "uint256"
+   }
+  ],
+  "name": "AmountOutOfRange",
+  "type": "error"
+ },
+ {
   "inputs": [],
   "name": "ArrayMismatch",
   "type": "error"
@@ -47,12 +79,59 @@
  },
  {
   "inputs": [],
+  "name": "BackingTokenRescueForbidden",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "takeAmount",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "minAssetsOut",
+    "type": "uint256"
+   }
+  ],
+  "name": "BelowMinimum",
+  "type": "error"
+ },
+ {
+  "inputs": [],
   "name": "ChainSetMismatch",
   "type": "error"
  },
  {
   "inputs": [],
   "name": "CompoundV3Provider__AddressZero",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "DeadlineExpired",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "DeadlineNotReached",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "exposure",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "cap",
+    "type": "uint256"
+   }
+  ],
+  "name": "DepositCapExceeded",
   "type": "error"
  },
  {
@@ -112,6 +191,11 @@
    }
   ],
   "name": "ECDSAInvalidSignatureS",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "EnforcedPause",
   "type": "error"
  },
  {
@@ -239,12 +323,22 @@
  },
  {
   "inputs": [],
+  "name": "ExpectedPause",
+  "type": "error"
+ },
+ {
+  "inputs": [],
   "name": "FailedCall",
   "type": "error"
  },
  {
   "inputs": [],
   "name": "HubStateMismatch",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "Insolvent",
   "type": "error"
  },
  {
@@ -280,6 +374,31 @@
  },
  {
   "inputs": [],
+  "name": "InvalidAmount",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidAsset",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidBatch",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidBeneficiary",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidChain",
+  "type": "error"
+ },
+ {
+  "inputs": [],
   "name": "InvalidConfig",
   "type": "error"
  },
@@ -290,7 +409,22 @@
  },
  {
   "inputs": [],
+  "name": "InvalidDeadline",
+  "type": "error"
+ },
+ {
+  "inputs": [],
   "name": "InvalidFToken",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidHook",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidHookGas",
   "type": "error"
  },
  {
@@ -306,6 +440,11 @@
  {
   "inputs": [],
   "name": "InvalidInput",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "InvalidLimits",
   "type": "error"
  },
  {
@@ -330,6 +469,11 @@
  },
  {
   "inputs": [],
+  "name": "InvalidState",
+  "type": "error"
+ },
+ {
+  "inputs": [],
   "name": "InvalidTickId",
   "type": "error"
  },
@@ -349,8 +493,24 @@
   "type": "error"
  },
  {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "opensAt",
+    "type": "uint256"
+   }
+  ],
+  "name": "KeeperWindowActive",
+  "type": "error"
+ },
+ {
   "inputs": [],
   "name": "LimitExceeded",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "MinimumNotSet",
   "type": "error"
  },
  {
@@ -360,7 +520,27 @@
  },
  {
   "inputs": [],
+  "name": "NativeTransferFailed",
+  "type": "error"
+ },
+ {
+  "inputs": [],
   "name": "NotAccountant",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "NotCallProxy",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "NotController",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "NothingOwed",
   "type": "error"
  },
  {
@@ -385,6 +565,11 @@
  },
  {
   "inputs": [],
+  "name": "NotOrderReceiverOrKeeper",
+  "type": "error"
+ },
+ {
+  "inputs": [],
   "name": "NotQuarantined",
   "type": "error"
  },
@@ -396,6 +581,21 @@
  {
   "inputs": [],
   "name": "NotSeedOwner",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "NotStuck",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "OrderNotCancelled",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "OrderNotFunded",
   "type": "error"
  },
  {
@@ -418,6 +618,16 @@
    }
   ],
   "name": "OwnableUnauthorizedAccount",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "PeerAlreadySet",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "PeerNotSet",
   "type": "error"
  },
  {
@@ -573,6 +783,22 @@
   "type": "error"
  },
  {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "takeAmount",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "minAssetsOut",
+    "type": "uint256"
+   }
+  ],
+  "name": "TakeAmountNotMinimum",
+  "type": "error"
+ },
+ {
   "inputs": [],
   "name": "TickNotUsable",
   "type": "error"
@@ -613,6 +839,17 @@
   "type": "error"
  },
  {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "token",
+    "type": "address"
+   }
+  ],
+  "name": "TokenCallFailed",
+  "type": "error"
+ },
+ {
   "inputs": [],
   "name": "TooSoon",
   "type": "error"
@@ -624,6 +861,27 @@
  },
  {
   "inputs": [],
+  "name": "UnexpectedTokenAmount",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "token",
+    "type": "address"
+   },
+   {
+    "internalType": "uint256",
+    "name": "expected",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "actual",
+    "type": "uint256"
+   }
+  ],
   "name": "UnexpectedTokenAmount",
   "type": "error"
  },
@@ -645,6 +903,11 @@
  {
   "inputs": [],
   "name": "UnknownKind",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "UnknownPayout",
   "type": "error"
  },
  {
@@ -685,6 +948,38 @@
  {
   "inputs": [],
   "name": "VaultAlreadySet",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "sent",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "required",
+    "type": "uint256"
+   }
+  ],
+  "name": "WrongFee",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "WrongPeer",
+  "type": "error"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "chainId",
+    "type": "uint256"
+   }
+  ],
+  "name": "WrongSourceChain",
   "type": "error"
  },
  {

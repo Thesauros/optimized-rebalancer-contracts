@@ -65,11 +65,9 @@ abstract contract TickFixture is Test {
     mapping(bytes32 => uint64) internal transferSrc;
 
     function setUp() public virtual {
-        vm.chainId(HUB);
-        vm.warp(1_800_000_000);
-        vm.roll(1_000);
+        _startClock();
 
-        usdc = new FeeCapAsset();
+        usdc = _newAsset();
 
         accountant = TickAccountant(_proxy(address(new TickAccountant())));
         uint64[] memory chains = new uint64[](2);
@@ -197,6 +195,20 @@ abstract contract TickFixture is Test {
         IProvider[] memory providers = new IProvider[](1);
         providers[0] = provider;
         strategy.initialize(address(this), address(this), address(usdc), "strategy", "s", providers, treasury, 0, 0, 1);
+    }
+
+    /// @dev The chain id, time and block the stack starts at. A fork test
+    ///      overrides this to stay at the block it forked.
+    function _startClock() internal virtual {
+        vm.chainId(HUB);
+        vm.warp(1_800_000_000);
+        vm.roll(1_000);
+    }
+
+    /// @dev The asset the whole stack is built on. A fork test overrides this
+    ///      to run the stack on a live token it can mint.
+    function _newAsset() internal virtual returns (FeeCapAsset) {
+        return new FeeCapAsset();
     }
 
     /// @dev Moves time and one block forward, so the next commit can bind to the current block.

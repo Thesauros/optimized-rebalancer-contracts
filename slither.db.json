@@ -1,0 +1,41 @@
+[
+  {
+    "id": "11571ec521347ee0a7c8f496c06f3cdd8267dbed79a6b8997ea47cce218912c0",
+    "description": "Reentrancy in EvmTronConnector.cancelStuckDeposit(uint256) (contracts/connectors/EvmTronConnector.sol#432-466):\n\tExternal call allowing reentrancy:\n\t- vault.cancel(record.vaultRequestId) (contracts/connectors/EvmTronConnector.sol#461)\n\tBalance read before the call:\n\t- balanceBefore = asset.balanceOf(address(this)) (contracts/connectors/EvmTronConnector.sol#460)\n\tPossible stale balance used after the call in a condition:\n\t- asset.balanceOf(address(this)) - balanceBefore != assets (contracts/connectors/EvmTronConnector.sol#462)\n\t\t- stale variable `balanceBefore`\n",
+    "check": "reentrancy-balance",
+    "impact": "High",
+    "confidence": "Medium",
+    "_triage": {
+      "contract": "EvmTronConnector",
+      "function": "cancelStuckDeposit",
+      "reason": "False positive: the balance read before vault.cancel is one end of a measurement, not a cached value acted on later. The function reverts with Insolvent unless the vault returned exactly the deposit. Every function of the connector that can move the vault asset out is nonReentrant, and rescueToken excludes the asset, so nothing can lower the balance during the call; a transfer in during it only makes the exact comparison revert. The callee is the immutable vault.",
+      "triaged": "2026-12-04"
+    }
+  },
+  {
+    "id": "871f2a38f33649e05c800549f4268e0ec3ec15de2e6e6cb6d710496b59ed5702",
+    "description": "Reentrancy in EvmTronConnector.settlePayout(uint256,uint256) (contracts/connectors/EvmTronConnector.sol#524-584):\n\tExternal call allowing reentrancy:\n\t- orderId = dlnSource.createOrder{value: fee}(IDlnSource.OrderCreation({giveTokenAddress:address(asset),giveAmount:assets,takeTokenAddress:abi.encodePacked(peerAsset),takeAmount:takeAmount,takeChainId:peerChainId,receiverDst:abi.encodePacked(receiver),givePatchAuthoritySrc:address(this),orderAuthorityAddressDst:abi.encodePacked(_requirePeer()),allowedTakerDst:bytes(),externalCall:bytes(),allowedCancelBeneficiarySrc:abi.encodePacked(address(this))}),bytes(),referralCode,bytes()) (contracts/connectors/EvmTronConnector.sol#562-579)\n\tBalance read before the call:\n\t- balanceBefore = asset.balanceOf(address(this)) (contracts/connectors/EvmTronConnector.sol#560)\n\tPossible stale balance used after the call in a condition:\n\t- balanceBefore - asset.balanceOf(address(this)) != assets (contracts/connectors/EvmTronConnector.sol#580)\n\t\t- stale variable `balanceBefore`\n",
+    "check": "reentrancy-balance",
+    "impact": "High",
+    "confidence": "Medium",
+    "_triage": {
+      "contract": "EvmTronConnector",
+      "function": "settlePayout",
+      "reason": "False positive: the balance read before DlnSource.createOrder is one end of a measurement, not a cached value acted on later. The function reverts with OrderNotFunded unless DlnSource took exactly the payout. Every function of the connector that can move the vault asset out is nonReentrant, and rescueToken excludes the asset, so nothing can lower the balance during the call; a transfer in during it only makes the exact comparison revert. The callee is the immutable DlnSource.",
+      "triaged": "2026-12-04"
+    }
+  },
+  {
+    "id": "efbe69afeb22511b0788278c2eab5b137e419beac2ae41e51d84e69532eb842b",
+    "description": "Reentrancy in EvmTronConnector.settlePayout(uint256,uint256) (contracts/connectors/EvmTronConnector.sol#524-584):\n\tExternal calls:\n\t- _claimPayout(payoutId,payout) (contracts/connectors/EvmTronConnector.sol#529)\n\t\t- assets = vault.claim(requestId) (contracts/connectors/EvmTronConnector.sol#777)\n\t- orderId = dlnSource.createOrder{value: fee}(IDlnSource.OrderCreation({giveTokenAddress:address(asset),giveAmount:assets,takeTokenAddress:abi.encodePacked(peerAsset),takeAmount:takeAmount,takeChainId:peerChainId,receiverDst:abi.encodePacked(receiver),givePatchAuthoritySrc:address(this),orderAuthorityAddressDst:abi.encodePacked(_requirePeer()),allowedTakerDst:bytes(),externalCall:bytes(),allowedCancelBeneficiarySrc:abi.encodePacked(address(this))}),bytes(),referralCode,bytes()) (contracts/connectors/EvmTronConnector.sol#562-579)\n\tExternal calls sending eth:\n\t- orderId = dlnSource.createOrder{value: fee}(IDlnSource.OrderCreation({giveTokenAddress:address(asset),giveAmount:assets,takeTokenAddress:abi.encodePacked(peerAsset),takeAmount:takeAmount,takeChainId:peerChainId,receiverDst:abi.encodePacked(receiver),givePatchAuthoritySrc:address(this),orderAuthorityAddressDst:abi.encodePacked(_requirePeer()),allowedTakerDst:bytes(),externalCall:bytes(),allowedCancelBeneficiarySrc:abi.encodePacked(address(this))}),bytes(),referralCode,bytes()) (contracts/connectors/EvmTronConnector.sol#562-579)\n\tState variables written after the call(s):\n\t- payout.orderId = orderId (contracts/connectors/EvmTronConnector.sol#581)\n\tEvmTronConnector._payouts (contracts/connectors/EvmTronConnector.sol#194) can be used in cross function reentrancies:\n\t- EvmTronConnector.getPayout(uint256) (contracts/connectors/EvmTronConnector.sol#635-637)\n",
+    "check": "reentrancy-eth",
+    "impact": "High",
+    "confidence": "Medium",
+    "_triage": {
+      "contract": "EvmTronConnector",
+      "function": "settlePayout",
+      "reason": "False positive: payout.orderId can only be written after createOrder, because DlnSource computes the id. settlePayout is nonReentrant, as is every function that reads or changes a payout's state, so between the call and the write the payout is visible only to the getPayout view, which no contract acts on. The callee is the immutable DlnSource and the value sent is exactly its fixed fee.",
+      "triaged": "2026-12-04"
+    }
+  }
+]
