@@ -168,8 +168,15 @@ gone: `cast call <timelock> 'queued(bytes32)(bool)' <first-step id> --rpc-url <r
 - The ops keeper and nav services send four transactions an hour from the governance account on
   Base and count nonces locally. After any transaction sent from that account by someone else,
   the first of them to send next fails one iteration with "nonce has already been used" and the
-  cycle completes about a minute later (the first step's runbook lists the occurrences). Expect it
-  once after the queue transactions of this step and once after each run of executes on Base.
+  cycle completes about a minute later (the first step's runbook lists the earlier occurrences).
+  Seen after this step's two queue transactions on Base: on 2026-12-05 nav failed its iteration at
+  12:32:50 UTC, Tick 1141 was accepted at 12:34:06 and the keeper's three transactions followed at
+  12:35:05 to 12:35:12; the monitor then read no critical check, `timelock.base` with four queued
+  operations, `timelock.arbitrum` and `timelock.mainnet` with two each. Expect the same once after
+  each run of executes on Base.
+- With the Tick at 12:34:06 UTC and a cycle about 61 minutes long, the cycles of 2026-12-06 fall
+  near 08:52 and 09:53 UTC and, after the delay the 09:30 executes add, near 12:57 UTC. Read the
+  operators' log before a Base transaction and let a cycle that is due finish first.
 
 ## Live state on 2026-12-05 12:00 UTC (read-only)
 
