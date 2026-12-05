@@ -2,12 +2,19 @@
  * Route limits: sends the queue or the execute transactions of a prepare-route-limits.ts plan bundle
  * as the Timelock owner, each one behind the checks below. The only script of this change that signs.
  *
- * Authorization. FIX-BRIEF 0.1 keeps agents away from keys. The owner set the limit on 2026-12-04
- * (25 000 USDC per transfer) and on 2026-12-05, asked who sends the operations, chose a one-off
- * exception for exactly eight transactions: `Timelock.queue` and `Timelock.execute` of
- * `configureRoute(routeId, true, 10, 25 000 USDC, 25 000 USDC, 289 351)` on the four live routes,
+ * Authorization. FIX-BRIEF 0.1 keeps agents away from keys. On 2026-12-05 the owner raised the
+ * limit to 100 000 USDC per transfer, as a second step after the 25 000 USDC of 2026-12-04, and,
+ * asked who sends the new operations, chose a one-off exception for exactly eight transactions:
+ * `Timelock.queue` and `Timelock.execute` of
+ * `configureRoute(routeId, true, 10, 100 000 USDC, 100 000 USDC, 1 157 407)` on the four live routes,
  * signed with DEPLOYER_PRIVATE_KEY. AUTHORIZED is that decision. The tool refuses every other
  * target, function, value or limit; sending anything else takes a new owner decision and an edit here.
+ *
+ * The eight transactions of the first step (25 000 USDC) are a separate authorization. They are
+ * sent with this script as it stands on branch ops/crosschain-route-limits-20261204, and this
+ * version refuses them. It also refuses to execute a route's 100 000 USDC operation while that
+ * route's 25 000 USDC operation is still queued (`supersedes`): run afterwards, the older
+ * operation would lower the limit again.
  *
  *   CROSSCHAIN_PROFILE=stand npm run execute:route-limits -- --plan <bundle dir> --step queue|execute \
  *     --routes base-arbitrum,arbitrum-base [--broadcast --out <evidence.json>] [--max-base-fee-gwei <n>]
@@ -22,7 +29,8 @@
  * for the same ETA (prepareRouteLimits repeats every drift check); AUTHORIZED covers it; the key is
  * the Timelock owner's and that account carries no code; for a queue the operation is not queued yet
  * and the ETA still leaves the Timelock delay plus a margin; for an execute it is queued, past the
- * ETA, inside the grace period, and a hub route waits for its return route (spokes first); the
+ * ETA, inside the grace period, the first-step operation it supersedes is no longer queued, and a
+ * hub route waits for its return route (spokes first); the
  * transaction simulates; the base fee is under the cap; the balance covers gas limit x fee cap; no
  * other transaction of the account is pending. After it: the receipt, the Timelock event with the
  * same id, target, signature, data and ETA, `queued(id)`, and the route as the chain now has it.
@@ -45,24 +53,34 @@ import { cleanError } from './prepare-gauntlet-v2-deploy';
 const ROOT = path.resolve(__dirname, '..');
 const GRACE_PERIOD = 14 * 86_400;
 
-type Route = { network: ChainKey; chainId: bigint; timelock: string; agent: string; routeId: string };
-/** The owner's two decisions as data. See the header. */
+/**
+ * `supersedes`: the id of the route's first-step operation (25 000 USDC, queued on 2026-12-05 with
+ * ETA `eta`). The execute step waits until the Timelock no longer holds it.
+ */
+type Route = { network: ChainKey; chainId: bigint; timelock: string; agent: string; routeId: string; supersedes: { id: string; eta: number } };
+/** The first step's limits, kept only to derive and test the `supersedes` ids. Not authorized here. */
+export const FIRST_STEP_ARGS = { enabled: true, maxFeeBps: 10n, maxPerTransfer: 25_000_000_000n, capacity: 25_000_000_000n, refillPerSecond: 289_351n };
+/** The owner's decisions as data. See the header. */
 export const AUTHORIZED = {
-  decision: 'Owner, 2026-12-04: 25 000 USDC per cross-chain transfer. Owner, 2026-12-05: the agent sends the four queue and the four execute ' +
-    'transactions with DEPLOYER_PRIVATE_KEY, a one-off exception to FIX-BRIEF 0.1',
+  decision: 'Owner, 2026-12-05: 100 000 USDC per cross-chain transfer, as a second step after the 25 000 USDC operations, and the agent sends the ' +
+    'four queue and the four execute transactions of that step with DEPLOYER_PRIVATE_KEY, a one-off exception to FIX-BRIEF 0.1',
   signer: '0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D',
   keyEnv: 'DEPLOYER_PRIVATE_KEY',
   signature: CONFIGURE_ROUTE,
-  args: { enabled: true, maxFeeBps: 10n, maxPerTransfer: 25_000_000_000n, capacity: 25_000_000_000n, refillPerSecond: 289_351n },
+  args: { enabled: true, maxFeeBps: 10n, maxPerTransfer: 100_000_000_000n, capacity: 100_000_000_000n, refillPerSecond: 1_157_407n },
   routes: {
     'base-arbitrum': { network: 'base', chainId: 8453n, timelock: '0x540cAab5492014084502c1dB6F15644eedCa87ee', agent: '0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83',
-      routeId: '0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866' },
+      routeId: '0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866',
+      supersedes: { id: '0x203461ced7291b25a09586c37a62a7b31ded07b7b981bfa272796a2caf69f738', eta: 1_796_549_400 } },
     'base-mainnet': { network: 'base', chainId: 8453n, timelock: '0x540cAab5492014084502c1dB6F15644eedCa87ee', agent: '0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83',
-      routeId: '0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51' },
+      routeId: '0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51',
+      supersedes: { id: '0x04ee0f91b6542f36aad8e057dd3f25c2e58e7c1a8337c67f88ad3ece46d00276', eta: 1_796_549_400 } },
     'arbitrum-base': { network: 'arbitrum', chainId: 42161n, timelock: '0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948', agent: '0x10DaB1A9BB794A53849D295fF08768345888Ddd9',
-      routeId: '0x2dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc0' },
+      routeId: '0x2dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc0',
+      supersedes: { id: '0xb62ad11a8eeeafc80c0982720b71ab0d2b859a369a6cd4dd6ced57d6195f3397', eta: 1_796_549_400 } },
     'mainnet-base': { network: 'mainnet', chainId: 1n, timelock: '0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc', agent: '0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4',
-      routeId: '0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab' },
+      routeId: '0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab',
+      supersedes: { id: '0xb4e3338799d2d13b5815040f4ef2e882768b09a80bba271e90a6a1af984e1e58', eta: 1_796_562_000 } },
   } as Record<string, Route>,
 };
 export type Step = 'queue' | 'execute';
@@ -288,6 +306,10 @@ async function main() {
         if (!queuedNow) stop('the operation is not queued');
         if (head.timestamp < call.eta) stop(`locked until ${iso(call.eta)}; the chain is at ${iso(head.timestamp)}`);
         if (head.timestamp > call.eta + GRACE_PERIOD) stop('the operation expired');
+        if (await timelock.queued(route.supersedes.id)) {
+          stop(`the first-step operation ${route.supersedes.id} of this route (25 000 USDC, ETA ${iso(route.supersedes.eta)}) is still queued; ` +
+            'execute it first, or have the owner cancel it: run after this one it would lower the limit again');
+        }
         if (state.returnRoute && !state.returnRoute.atTarget) stop(`the return route on ${state.returnRoute.network} is not at the target yet; execute the spoke first`);
         if (!state.executable) stop('Timelock.execute does not simulate');
       }

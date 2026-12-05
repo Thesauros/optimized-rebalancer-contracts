@@ -6,7 +6,8 @@ import { CHAINS, type ChainKey } from '../../scripts/prepare-c01-adapter-replace
 import {
   CONFIGURE_ROUTE, buildRouteLimitsPlan, limitsOf, parseArgs, type LimitCall, type Limits, type LimitsSnapshot,
 } from '../../scripts/prepare-route-limits';
-import { AUTHORIZED, assertAuthorized, parseArgs as parseSenderArgs } from '../../scripts/execute-route-limits';
+import { AUTHORIZED, FIRST_STEP_ARGS, assertAuthorized, parseArgs as parseSenderArgs } from '../../scripts/execute-route-limits';
+import { parseArgs as parseRehearsalArgs } from '../../scripts/rehearse-route-limits';
 
 const coder = AbiCoder.defaultAbiCoder();
 const reg = fullNetworks();
@@ -95,14 +96,14 @@ test('the encoding matches an independent cast reference (stand profile values)'
   const plan = buildRouteLimitsPlan(all(), { eta: 1_800_090_000 });
   const c = plan.plans.base.calls.find((x) => x.route.dst === 'arbitrum')!;
   assert.equal(c.route.id, '0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866');
-  assert.deepEqual(c.after, { maxFeeBps: 10, maxPerTransfer: '25000000000', capacity: '25000000000', refillPerSecond: '289351' });
+  assert.deepEqual(c.after, { maxFeeBps: 10, maxPerTransfer: '100000000000', capacity: '100000000000', refillPerSecond: '1157407' });
   assert.equal(c.data, '0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866' +
     '0000000000000000000000000000000000000000000000000000000000000001' +
     '000000000000000000000000000000000000000000000000000000000000000a' +
-    '00000000000000000000000000000000000000000000000000000005d21dba00' +
-    '00000000000000000000000000000000000000000000000000000005d21dba00' +
-    '0000000000000000000000000000000000000000000000000000000000046a47');
-  assert.equal(c.transactionId, '0x45c0ff7535aea7ce7acc4a0deccaf76d654695a44897693d0131eed529f7b1eb');
+    '000000000000000000000000000000000000000000000000000000174876e800' +
+    '000000000000000000000000000000000000000000000000000000174876e800' +
+    '000000000000000000000000000000000000000000000000000000000011a91f');
+  assert.equal(c.transactionId, '0x1d8d49c9a1315f6a8be79a1c2510f577fbeba4a440375a582f7a255ce884f70d');
   assert.ok(c.queue.data.startsWith('0x4b9915a5'));
   assert.ok(c.execute.data.startsWith('0xb0f8b142'));
   assert.ok(c.cancel.data.startsWith('0x4cdbfad6'));
@@ -227,12 +228,15 @@ test('sender: refuses every transaction the owner did not authorize', { skip: PR
   const refuses = (label: string, name: string, step: string, call: LimitCall, why: RegExp) =>
     assert.throws(() => assertAuthorized(name, step as 'queue', call), (e: Error) => why.test(e.message) && /does not cover this transaction/.test(e.message), label);
   const args = (over: Partial<Record<'id' | 'enabled' | 'fee' | 'per' | 'cap' | 'refill', unknown>>) => coder.encode(['bytes32', 'bool', 'uint16', 'uint128', 'uint128', 'uint128'],
-    [over.id ?? c.route.id, over.enabled ?? true, over.fee ?? 10, over.per ?? 25_000_000_000n, over.cap ?? 25_000_000_000n, over.refill ?? 289_351n]);
+    [over.id ?? c.route.id, over.enabled ?? true, over.fee ?? 10, over.per ?? 100_000_000_000n, over.cap ?? 100_000_000_000n, over.refill ?? 1_157_407n]);
+  assert.equal(recall(c, { data: args({}) }).transactionId, c.transactionId, 'the helper rebuilds the authorized call');
 
   for (const step of ['queue', 'execute']) {
-    refuses('a larger per-transfer limit', 'base-arbitrum', step, recall(c, { data: args({ per: 25_000_000_001n }) }), /arguments differ/);
-    refuses('a larger bucket', 'base-arbitrum', step, recall(c, { data: args({ cap: 50_000_000_000n }) }), /arguments differ/);
-    refuses('another refill', 'base-arbitrum', step, recall(c, { data: args({ refill: 289_352n }) }), /arguments differ/);
+    refuses('a larger per-transfer limit', 'base-arbitrum', step, recall(c, { data: args({ per: 100_000_000_001n }) }), /arguments differ/);
+    refuses('a larger bucket', 'base-arbitrum', step, recall(c, { data: args({ cap: 200_000_000_000n }) }), /arguments differ/);
+    refuses('another refill', 'base-arbitrum', step, recall(c, { data: args({ refill: 1_157_408n }) }), /arguments differ/);
+    refuses('the first step\'s limits', 'base-arbitrum', step,
+      recall(c, { data: args({ per: FIRST_STEP_ARGS.maxPerTransfer, cap: FIRST_STEP_ARGS.capacity, refill: FIRST_STEP_ARGS.refillPerSecond }) }), /arguments differ/);
     refuses('another fee cap', 'base-arbitrum', step, recall(c, { data: args({ fee: 11 }) }), /arguments differ/);
     refuses('disabling the route', 'base-arbitrum', step, recall(c, { data: args({ enabled: false }) }), /arguments differ/);
     refuses('another route id', 'base-arbitrum', step, recall(c, { data: args({ id: calls['base-mainnet'].route.id }) }), /arguments differ/);
@@ -256,6 +260,23 @@ test('sender: refuses every transaction the owner did not authorize', { skip: PR
   refuses('a step that is not queue or execute', 'base-arbitrum', 'cancel', c, /not an authorized step/);
 });
 
+test('sender: each route names the first-step operation it supersedes', () => {
+  // ids as the Timelocks hold them since 2026-12-05: bundle crosschain-route-limits-2026-12-05T11-16-43-808Z
+  const first = FIRST_STEP_ARGS;
+  assert.deepEqual(first, { enabled: true, maxFeeBps: 10n, maxPerTransfer: 25_000_000_000n, capacity: 25_000_000_000n, refillPerSecond: 289_351n });
+  const etas: Record<string, number> = { 'base-arbitrum': 1_796_549_400, 'base-mainnet': 1_796_549_400, 'arbitrum-base': 1_796_549_400, 'mainnet-base': 1_796_562_000 };
+  assert.deepEqual(Object.keys(AUTHORIZED.routes).sort(), Object.keys(etas).sort());
+  for (const [name, route] of Object.entries(AUTHORIZED.routes)) {
+    const data = coder.encode(['bytes32', 'bool', 'uint16', 'uint128', 'uint128', 'uint128'],
+      [route.routeId, first.enabled, first.maxFeeBps, first.maxPerTransfer, first.capacity, first.refillPerSecond]);
+    assert.equal(route.supersedes.eta, etas[name], name);
+    assert.equal(route.supersedes.id, idOf(route.agent, AUTHORIZED.signature, data, route.supersedes.eta), name);
+  }
+  assert.equal(new Set(Object.values(AUTHORIZED.routes).map((r) => r.supersedes.id)).size, 4);
+  // the second step is larger than the first in every volume field
+  for (const f of ['maxPerTransfer', 'capacity', 'refillPerSecond'] as const) assert.ok(AUTHORIZED.args[f] > first[f], f);
+});
+
 test('sender arguments: a plan, a step and authorized routes; --broadcast needs an evidence file', () => {
   const base = ['--plan', '/tmp/plan', '--step', 'queue', '--routes', 'base-arbitrum,arbitrum-base'];
   assert.deepEqual(parseSenderArgs(base), { plan: '/tmp/plan', step: 'queue', routes: ['base-arbitrum', 'arbitrum-base'], broadcast: false, forkTest: false,
@@ -271,4 +292,14 @@ test('sender arguments: a plan, a step and authorized routes; --broadcast needs 
   assert.throws(() => parseSenderArgs([...base, '--private-key', '0x01']), /unsupported argument/);
   assert.throws(() => parseSenderArgs([...base, '--step', 'execute']), /given twice/);
   assert.throws(() => parseSenderArgs([...base, '--max-base-fee-gwei', 'low']), /number of gwei/);
+});
+
+test('rehearsal arguments: an evidence file, and optionally the bundle of an earlier step', () => {
+  assert.deepEqual(parseRehearsalArgs(['--out', '/tmp/e.json']), { out: '/tmp/e.json', after: undefined });
+  assert.deepEqual(parseRehearsalArgs(['--after', '/tmp/bundle', '--out', '/tmp/e.json']), { out: '/tmp/e.json', after: '/tmp/bundle' });
+  assert.throws(() => parseRehearsalArgs([]), /--out <evidence\.json> is required/);
+  assert.throws(() => parseRehearsalArgs(['--after', '/tmp/bundle']), /--out <evidence\.json> is required/);
+  assert.throws(() => parseRehearsalArgs(['--out']), /usage/);
+  assert.throws(() => parseRehearsalArgs(['--out', '/tmp/e.json', '--out', '/tmp/f.json']), /usage/);
+  assert.throws(() => parseRehearsalArgs(['--out', '/tmp/e.json', '--broadcast', 'x']), /usage/);
 });
