@@ -1,0 +1,814 @@
+{
+  "change": "crosschain-route-limits-100k-20261205",
+  "kind": "Read-only proof of an ops image built from this registry: one monitor pass (--once) beside the live monitor",
+  "image": {
+    "tag": "thesauros/crosschain-ops:e0779c2eb28fdeba62320662256eca19c1bbb86c",
+    "id": "sha256:dbd3712bc76e42f01b7595bcc6360cd36b341d1038e23f814f3ff03e372c4052",
+    "sourceCommit": "e0779c2eb28fdeba62320662256eca19c1bbb86c",
+    "builtAt": "2026-12-06T13:19:11Z"
+  },
+  "runningImage": {
+    "tag": "thesauros/crosschain-ops:c278d98f1a05e30243c6ef21a6938626816f3631",
+    "id": "sha256:ad99d574f4aacd4846f006e82ea6a3cc1ed380120334470d5e477ce42c07717b"
+  },
+  "run": {
+    "command": "src/monitor.ts --once",
+    "startedAt": "2026-12-06T13:21:30Z",
+    "finishedAt": "2026-12-06T13:23:51Z",
+    "exitCode": 0,
+    "environment": "the server's ops/.env.server; TELEGRAM_TOKEN and TELEGRAM_CHAT_ID blanked; RPC_REQUESTS_PER_SECOND=5, RPC_COMPUTE_UNITS_PER_SECOND=12 as the live monitor; MONITOR_VERIFY_PER_PASS=1",
+    "data": "a copy of transfer-index.json and of monitor-events; the live volume was not mounted",
+    "keys": "none: .env.keys was not passed",
+    "ports": "none published",
+    "container": "throwaway, outside the compose project, removed after the pass"
+  },
+  "liveMonitor": {
+    "lastPass": "2026-12-06T13:23:24.546Z",
+    "lastError": "",
+    "checks": 69,
+    "severities": {
+      "crit": 3,
+      "ok": 62,
+      "warn": 4
+    }
+  },
+  "newImage": {
+    "checks": 69,
+    "severities": {
+      "ok": 65,
+      "warn": 4
+    }
+  },
+  "severityDiffers": [
+    "governance.base",
+    "governance.arbitrum",
+    "governance.mainnet"
+  ],
+  "messageDiffersSeveritySame": [
+    "rpc.base",
+    "rpc.arbitrum",
+    "rpc.mainnet",
+    "tick.verify"
+  ],
+  "checks": [
+    {
+      "id": "rpc.base",
+      "live": {
+        "severity": "ok",
+        "message": "base head 66864621, 0s old"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base head 66864578, 0s old"
+      }
+    },
+    {
+      "id": "rpc.arbitrum",
+      "live": {
+        "severity": "ok",
+        "message": "arbitrum head 530792029, 0s old"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum head 530791995, 0s old"
+      }
+    },
+    {
+      "id": "rpc.mainnet",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet head 26571420, 4s old"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet head 26571419, 8s old"
+      }
+    },
+    {
+      "id": "tick.age",
+      "live": {
+        "severity": "ok",
+        "message": "latest accepted tick 1165 is 24 min old (max 120)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "latest accepted tick 1165 is 24 min old (max 120)"
+      }
+    },
+    {
+      "id": "tick.quarantine",
+      "live": {
+        "severity": "ok",
+        "message": "no quarantine"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "no quarantine"
+      }
+    },
+    {
+      "id": "tick.frozen",
+      "live": {
+        "severity": "ok",
+        "message": "not frozen"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "not frozen"
+      }
+    },
+    {
+      "id": "tick.flag.downMove",
+      "live": {
+        "severity": "ok",
+        "message": "ok"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "ok"
+      }
+    },
+    {
+      "id": "tick.flag.overdue",
+      "live": {
+        "severity": "ok",
+        "message": "ok"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "ok"
+      }
+    },
+    {
+      "id": "tick.flag.inFlight",
+      "live": {
+        "severity": "ok",
+        "message": "ok"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "ok"
+      }
+    },
+    {
+      "id": "tick.bucket.up",
+      "live": {
+        "severity": "ok",
+        "message": "up bucket 100% available"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "up bucket 100% available"
+      }
+    },
+    {
+      "id": "tick.bucket.down",
+      "live": {
+        "severity": "ok",
+        "message": "down bucket 100% available"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "down bucket 100% available"
+      }
+    },
+    {
+      "id": "tick.rate",
+      "live": {
+        "severity": "ok",
+        "message": "bid 1.005023, nav 51368.91 USDC"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "bid 1.005023, nav 51368.91 USDC"
+      }
+    },
+    {
+      "id": "tick.verify",
+      "live": {
+        "severity": "ok",
+        "message": "last 50 ticks re-derived identically"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "last 1 ticks re-derived identically, 49 pending"
+      }
+    },
+    {
+      "id": "agents.base",
+      "live": {
+        "severity": "ok",
+        "message": "base: exactly the manifest agent is allowed"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base: exactly the manifest agent is allowed"
+      }
+    },
+    {
+      "id": "agents.arbitrum",
+      "live": {
+        "severity": "ok",
+        "message": "arbitrum: exactly the manifest agent is allowed"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum: exactly the manifest agent is allowed"
+      }
+    },
+    {
+      "id": "agents.mainnet",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet: exactly the manifest agent is allowed"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet: exactly the manifest agent is allowed"
+      }
+    },
+    {
+      "id": "vault.solvency",
+      "live": {
+        "severity": "ok",
+        "message": "cash 42245.635477 vs pending 0 + reserved 0"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "cash 42245.635477 vs pending 0 + reserved 0"
+      }
+    },
+    {
+      "id": "vault.backing",
+      "live": {
+        "severity": "ok",
+        "message": "USDC balance 42245.635477 vs accounted cash 42245.635477"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "USDC balance 42245.635477 vs accounted cash 42245.635477"
+      }
+    },
+    {
+      "id": "vault.unfunded",
+      "live": {
+        "severity": "ok",
+        "message": "unfunded cleared redemptions 0 USDC"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "unfunded cleared redemptions 0 USDC"
+      }
+    },
+    {
+      "id": "epoch.open",
+      "live": {
+        "severity": "ok",
+        "message": "epoch 1177 open 24 min (max 120)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "epoch 1177 open 24 min (max 120)"
+      }
+    },
+    {
+      "id": "epoch.clear.deposits",
+      "live": {
+        "severity": "ok",
+        "message": "deposits cleared up to epoch 1176"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "deposits cleared up to epoch 1176"
+      }
+    },
+    {
+      "id": "epoch.clear.redeems",
+      "live": {
+        "severity": "ok",
+        "message": "redeems cleared up to epoch 1176"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "redeems cleared up to epoch 1176"
+      }
+    },
+    {
+      "id": "epoch.funding",
+      "live": {
+        "severity": "ok",
+        "message": "all cleared redemptions funded"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "all cleared redemptions funded"
+      }
+    },
+    {
+      "id": "vault.paused",
+      "live": {
+        "severity": "ok",
+        "message": "no vault pauses"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "no vault pauses"
+      }
+    },
+    {
+      "id": "transfer.strayReceipts",
+      "live": {
+        "severity": "ok",
+        "message": "every receipt matches its send"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "every receipt matches its send"
+      }
+    },
+    {
+      "id": "transfer.inFlight",
+      "live": {
+        "severity": "ok",
+        "message": "0 USDC in flight, oldest 0 min"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "0 USDC in flight, oldest 0 min"
+      }
+    },
+    {
+      "id": "strategy.base.paused",
+      "live": {
+        "severity": "ok",
+        "message": "base strategy not paused"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base strategy not paused"
+      }
+    },
+    {
+      "id": "strategy.base.health",
+      "live": {
+        "severity": "ok",
+        "message": "base strategy providers healthy"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base strategy providers healthy"
+      }
+    },
+    {
+      "id": "strategy.base.cap.0xa408A5",
+      "live": {
+        "severity": "ok",
+        "message": "base provider 0xa408A565a34B72FD6091f24b7ad4A15dCd29038a at 0 bps of strategy (cap 5000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base provider 0xa408A565a34B72FD6091f24b7ad4A15dCd29038a at 0 bps of strategy (cap 5000)"
+      }
+    },
+    {
+      "id": "strategy.base.cap.0x51B8Bd",
+      "live": {
+        "severity": "ok",
+        "message": "base provider 0x51B8BdCdA5E41893737C9C3A08f528C97fCc1b8b at 0 bps of strategy (cap 4000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base provider 0x51B8BdCdA5E41893737C9C3A08f528C97fCc1b8b at 0 bps of strategy (cap 4000)"
+      }
+    },
+    {
+      "id": "strategy.base.cap.0x9c35b8",
+      "live": {
+        "severity": "ok",
+        "message": "base provider 0x9c35b8a92Fc3a305712b9dD8a1C34310eA09C61c at 997 bps of strategy (cap 3000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base provider 0x9c35b8a92Fc3a305712b9dD8a1C34310eA09C61c at 997 bps of strategy (cap 3000)"
+      }
+    },
+    {
+      "id": "strategy.base.cap.0xDDf2C1",
+      "live": {
+        "severity": "ok",
+        "message": "base provider 0xDDf2C1f8EAf567c084dEE07658Ed3906029395b1 at 0 bps of strategy (cap 4000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base provider 0xDDf2C1f8EAf567c084dEE07658Ed3906029395b1 at 0 bps of strategy (cap 4000)"
+      }
+    },
+    {
+      "id": "strategy.base.cap.0x7ca72c",
+      "live": {
+        "severity": "ok",
+        "message": "base provider 0x7ca72c28Aec15c359cC1e9cFc3021519D02E1304 at 0 bps of strategy (cap 3000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base provider 0x7ca72c28Aec15c359cC1e9cFc3021519D02E1304 at 0 bps of strategy (cap 3000)"
+      }
+    },
+    {
+      "id": "strategy.base.cap.0x23bbE4",
+      "live": {
+        "severity": "ok",
+        "message": "base provider 0x23bbE424F1B621229c6A237F93D4234B646cf6e7 at 0 bps of strategy (cap 2000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base provider 0x23bbE424F1B621229c6A237F93D4234B646cf6e7 at 0 bps of strategy (cap 2000)"
+      }
+    },
+    {
+      "id": "route.base.arbitrum",
+      "live": {
+        "severity": "ok",
+        "message": "base->arbitrum route enabled, bucket 100%"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base->arbitrum route enabled, bucket 100%"
+      }
+    },
+    {
+      "id": "route.base.mainnet",
+      "live": {
+        "severity": "ok",
+        "message": "base->mainnet route enabled, bucket 100%"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base->mainnet route enabled, bucket 100%"
+      }
+    },
+    {
+      "id": "agent.base.paused",
+      "live": {
+        "severity": "ok",
+        "message": "base agent not paused"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base agent not paused"
+      }
+    },
+    {
+      "id": "strategy.arbitrum.paused",
+      "live": {
+        "severity": "ok",
+        "message": "arbitrum strategy not paused"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum strategy not paused"
+      }
+    },
+    {
+      "id": "strategy.arbitrum.health",
+      "live": {
+        "severity": "ok",
+        "message": "arbitrum strategy providers healthy"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum strategy providers healthy"
+      }
+    },
+    {
+      "id": "strategy.arbitrum.cap.0x9eE0a4",
+      "live": {
+        "severity": "ok",
+        "message": "arbitrum provider 0x9eE0a4d3d9f4172FEB7E518EBbd73AF9a5E16664 at 0 bps of strategy (cap 5000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum provider 0x9eE0a4d3d9f4172FEB7E518EBbd73AF9a5E16664 at 0 bps of strategy (cap 5000)"
+      }
+    },
+    {
+      "id": "strategy.arbitrum.cap.0xeB98d4",
+      "live": {
+        "severity": "ok",
+        "message": "arbitrum provider 0xeB98d46937C537efF376361536D58d78c57c40d7 at 0 bps of strategy (cap 4000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum provider 0xeB98d46937C537efF376361536D58d78c57c40d7 at 0 bps of strategy (cap 4000)"
+      }
+    },
+    {
+      "id": "strategy.arbitrum.cap.0x624040",
+      "live": {
+        "severity": "ok",
+        "message": "arbitrum provider 0x6240402d3Cb33777D4E5E6B5791bC8518AEb8B99 at 0 bps of strategy (cap 3000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum provider 0x6240402d3Cb33777D4E5E6B5791bC8518AEb8B99 at 0 bps of strategy (cap 3000)"
+      }
+    },
+    {
+      "id": "strategy.arbitrum.cap.0x0D9FD6",
+      "live": {
+        "severity": "ok",
+        "message": "arbitrum provider 0x0D9FD60E25b0C3b2416D46F7dd311b0ED6743484 at 0 bps of strategy (cap 4000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum provider 0x0D9FD60E25b0C3b2416D46F7dd311b0ED6743484 at 0 bps of strategy (cap 4000)"
+      }
+    },
+    {
+      "id": "route.arbitrum.base",
+      "live": {
+        "severity": "ok",
+        "message": "arbitrum->base route enabled, bucket 100%"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum->base route enabled, bucket 100%"
+      }
+    },
+    {
+      "id": "agent.arbitrum.paused",
+      "live": {
+        "severity": "ok",
+        "message": "arbitrum agent not paused"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum agent not paused"
+      }
+    },
+    {
+      "id": "strategy.mainnet.paused",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet strategy not paused"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet strategy not paused"
+      }
+    },
+    {
+      "id": "strategy.mainnet.health",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet strategy providers healthy"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet strategy providers healthy"
+      }
+    },
+    {
+      "id": "strategy.mainnet.cap.0xE3c28C",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet provider 0xE3c28C1Cd740c8CD530677337de0b7C082824711 at 0 bps of strategy (cap 5000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet provider 0xE3c28C1Cd740c8CD530677337de0b7C082824711 at 0 bps of strategy (cap 5000)"
+      }
+    },
+    {
+      "id": "strategy.mainnet.cap.0xBC64ab",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet provider 0xBC64abbCa87289746f2B01C8ab02A78c9fC92B89 at 0 bps of strategy (cap 4000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet provider 0xBC64abbCa87289746f2B01C8ab02A78c9fC92B89 at 0 bps of strategy (cap 4000)"
+      }
+    },
+    {
+      "id": "strategy.mainnet.cap.0x2fe360",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet provider 0x2fe36048F394A0732E8F28C43DbF351F0253C6E5 at 0 bps of strategy (cap 3000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet provider 0x2fe36048F394A0732E8F28C43DbF351F0253C6E5 at 0 bps of strategy (cap 3000)"
+      }
+    },
+    {
+      "id": "strategy.mainnet.cap.0x386b68",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet provider 0x386b6872358981f199BF23f12c369dB26a5F2869 at 0 bps of strategy (cap 3000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet provider 0x386b6872358981f199BF23f12c369dB26a5F2869 at 0 bps of strategy (cap 3000)"
+      }
+    },
+    {
+      "id": "strategy.mainnet.cap.0xf5d223",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet provider 0xf5d2233f63eB5f0e599C1C927880DaDd1c20837e at 0 bps of strategy (cap 2000)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet provider 0xf5d2233f63eB5f0e599C1C927880DaDd1c20837e at 0 bps of strategy (cap 2000)"
+      }
+    },
+    {
+      "id": "route.mainnet.base",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet->base route enabled, bucket 100%"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet->base route enabled, bucket 100%"
+      }
+    },
+    {
+      "id": "agent.mainnet.paused",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet agent not paused"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet agent not paused"
+      }
+    },
+    {
+      "id": "governance.base.standMode",
+      "live": {
+        "severity": "warn",
+        "message": "base runs the STAND profile: one EOA holds governance and roles; limits are stand-sized. Rotate (06-rotate-governance) before real TVL."
+      },
+      "new": {
+        "severity": "warn",
+        "message": "base runs the STAND profile: one EOA holds governance and roles; limits are stand-sized. Rotate (06-rotate-governance) before real TVL."
+      }
+    },
+    {
+      "id": "governance.arbitrum.standMode",
+      "live": {
+        "severity": "warn",
+        "message": "arbitrum runs the STAND profile: one EOA holds governance and roles; limits are stand-sized. Rotate (06-rotate-governance) before real TVL."
+      },
+      "new": {
+        "severity": "warn",
+        "message": "arbitrum runs the STAND profile: one EOA holds governance and roles; limits are stand-sized. Rotate (06-rotate-governance) before real TVL."
+      }
+    },
+    {
+      "id": "governance.mainnet.standMode",
+      "live": {
+        "severity": "warn",
+        "message": "mainnet runs the STAND profile: one EOA holds governance and roles; limits are stand-sized. Rotate (06-rotate-governance) before real TVL."
+      },
+      "new": {
+        "severity": "warn",
+        "message": "mainnet runs the STAND profile: one EOA holds governance and roles; limits are stand-sized. Rotate (06-rotate-governance) before real TVL."
+      }
+    },
+    {
+      "id": "governance.base",
+      "live": {
+        "severity": "crit",
+        "message": "base: route base->arbitrum (enabled=true dst=0x10DaB1A9BB794A53849D295fF08768345888Ddd9); route base->mainnet (enabled=true dst=0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base: 78 deployment checks pass"
+      }
+    },
+    {
+      "id": "timelock.base",
+      "live": {
+        "severity": "ok",
+        "message": "base: no queued governance tx"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "base: no queued governance tx"
+      }
+    },
+    {
+      "id": "governance.arbitrum",
+      "live": {
+        "severity": "crit",
+        "message": "arbitrum: route arbitrum->base (enabled=true dst=0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum: 41 deployment checks pass"
+      }
+    },
+    {
+      "id": "timelock.arbitrum",
+      "live": {
+        "severity": "ok",
+        "message": "arbitrum: no queued governance tx"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "arbitrum: no queued governance tx"
+      }
+    },
+    {
+      "id": "governance.mainnet",
+      "live": {
+        "severity": "crit",
+        "message": "mainnet: route mainnet->base (enabled=true dst=0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83)"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet: 49 deployment checks pass"
+      }
+    },
+    {
+      "id": "timelock.mainnet",
+      "live": {
+        "severity": "ok",
+        "message": "mainnet: no queued governance tx"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "mainnet: no queued governance tx"
+      }
+    },
+    {
+      "id": "gas.deployer.base",
+      "live": {
+        "severity": "ok",
+        "message": "deployer on base: 0.002577876438211887 ETH"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "deployer on base: 0.002577876438211887 ETH"
+      }
+    },
+    {
+      "id": "gas.deployer.arbitrum",
+      "live": {
+        "severity": "warn",
+        "message": "deployer on arbitrum: 0.000096307320413648 ETH"
+      },
+      "new": {
+        "severity": "warn",
+        "message": "deployer on arbitrum: 0.000096307320413648 ETH"
+      }
+    },
+    {
+      "id": "gas.deployer.mainnet",
+      "live": {
+        "severity": "ok",
+        "message": "deployer on mainnet: 0.005529923017932395 ETH"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "deployer on mainnet: 0.005529923017932395 ETH"
+      }
+    },
+    {
+      "id": "gas.allocator.base",
+      "live": {
+        "severity": "ok",
+        "message": "allocator on base: 0.005001756809271131 ETH"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "allocator on base: 0.005001756809271131 ETH"
+      }
+    },
+    {
+      "id": "gas.allocator.arbitrum",
+      "live": {
+        "severity": "ok",
+        "message": "allocator on arbitrum: 0.000231894264714 ETH"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "allocator on arbitrum: 0.000231894264714 ETH"
+      }
+    },
+    {
+      "id": "gas.allocator.mainnet",
+      "live": {
+        "severity": "ok",
+        "message": "allocator on mainnet: 0.0056461 ETH"
+      },
+      "new": {
+        "severity": "ok",
+        "message": "allocator on mainnet: 0.0056461 ETH"
+      }
+    }
+  ]
+}

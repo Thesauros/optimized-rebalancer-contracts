@@ -110,31 +110,103 @@ Nothing is left to send. What remains is for the owner to decide or to do.
    merges as a fast-forward. Until then `main` carries the registry of the 50-100 USD stand
    (100 USDC per transfer, a 200 USDC bucket), and an ops image built from `main` reports the live
    routes as a critical difference, as the running one does.
-2. **Ops image.** The three `governance.<chain>` checks stay critical until the monitor runs an
-   image built from this registry. Facts for that build, read on 2026-12-06:
-   - Running: `thesauros/crosschain-ops:c278d98f1a05e30243c6ef21a6938626816f3631`, image id
-     `sha256:ad99d574f4aacd4846f006e82ea6a3cc1ed380120334470d5e477ce42c07717b`, containers created
-     2026-12-02 21:17:52 UTC. The live compose file
-     `/root/optimized-rebalancer-contracts/ops/docker-compose.yml` pins `preflight`, `operators`
-     and `monitor` to that id.
-   - Of the paths the image is built from (`.dockerignore` allowlist), this branch differs from
-     `c278d98` in `deploy/crosschain/registry.ts` (the stand route limits) and in the SOL-3 change
-     that is already in `main`: `ops/src/native.ts`, one line of `ops/src/snapshot.ts` and
-     `ops/src/solana/*`. That change is on the Solana path. The stand runs with
-     `CROSSCHAIN_NETWORKS=base,arbitrum,mainnet` and no variable whose name starts with `SOLANA`
-     or `NATIVE`, and `snapshot.ts` keeps only the native spokes of the configured chains. That it
-     changes nothing here is read from the code and the variable names, not from a run; one
-     read-only monitor pass of the new image (`--once`, no keys) settles it before any switch.
-   - How the image was replaced on 2026-12-02 (`changes/crosschain-ops-opsfix-rollout/ROLLOUT.md`
-     and `EXECUTION.md`): build from a clean checkout, tag it with the commit hash, and replace
-     the pinned `image:` lines in the live compose file itself, with a copy kept. An override file
-     does not hold: the watchdog recreates containers from that one file.
-   - Only the monitor reads the route limits. Switching the `monitor` service alone clears the
-     three checks; its environment has no keys (`env_file: [.env.server]` in the compose file).
-     `operators` holds the keys and does not read the limits.
-   - The owner was asked on 2026-12-06 10:02 UTC whether to build and switch right after the last
-     execute, and had not answered by 13:10 UTC, so the image and the compose file are untouched.
+2. **Ops image: built and proven, not switched.** The three `governance.<chain>` checks stay
+   critical until the monitor runs an image built from this registry. That image exists on the
+   server and was checked without touching the running stack (see "Ops image built on
+   2026-12-06"). The switch itself edits the live compose file and recreates a container, so it
+   waits for the owner: asked on 2026-12-06 at 10:02 UTC and again after the last execute, no
+   answer by 13:30 UTC. The running containers and the compose file are untouched.
 3. **The allocator's own cap**, on its own server (see "Open points").
+
+## Ops image built on 2026-12-06
+
+| | Running | New |
+|---|---|---|
+| Tag | `thesauros/crosschain-ops:c278d98f1a05e30243c6ef21a6938626816f3631` | `thesauros/crosschain-ops:e0779c2eb28fdeba62320662256eca19c1bbb86c` |
+| Image id | `sha256:ad99d574f4aacd4846f006e82ea6a3cc1ed380120334470d5e477ce42c07717b` | `sha256:dbd3712bc76e42f01b7595bcc6360cd36b341d1038e23f814f3ff03e372c4052` |
+| Built | 2026-12-02 21:17 UTC | 2026-12-06 13:19 UTC, from a clean temporary checkout of `e0779c2`, removed afterwards |
+| Where | containers `ops-operators-1` and `ops-monitor-1`, created 2026-12-02 21:17:52 UTC | the local image store of this server only; no container uses it |
+
+Built as `docs/crosschain-server.md`, "Upgrading", says
+(`export CROSSCHAIN_OPS_IMAGE=thesauros/crosschain-ops:$(git rev-parse HEAD)`, then
+`docker compose --env-file ops/.env.server -f ops/docker-compose.yml build --pull preflight`,
+with the two env files compose requires created empty). Commits after `e0779c2` that touch only
+`changes/` leave the image content the same: `.dockerignore` admits `ops/`, the two registry
+files and the `crosschain.json` manifests.
+
+What differs from the running image, read from the two images themselves:
+
+- `node:22-slim` resolved to `sha256:be979e55...debd6eb`, the digest recorded for the build of
+  2026-12-01, and the six base layers are the same in both images; Node is 22.23.5 in both.
+  `package.json`, `package-lock.json` and the installed lock file have the
+  same hashes, and the 27 296 files under `node_modules` and `vendor` hash the same. The layer
+  ids of the dependency layers differ all the same: the build cache supplied them from the
+  build of 2026-12-01, the running image has those of 2026-11-29.
+- Outside the dependencies both images hold 45 files, and eight differ:
+  `deploy/crosschain/registry.ts` (the stand route limits) and the SOL-3 change that is already
+  in `main`: `ops/src/native.ts` (an interface signature), one line of `ops/src/snapshot.ts`
+  (the native spokes' `positionsAt` call) and five files under `ops/src/solana/`. The stand runs
+  with `CROSSCHAIN_NETWORKS=base,arbitrum,mainnet` and no variable whose name starts with
+  `SOLANA` or `NATIVE`. User, working directory, entrypoint and environment of the image are the
+  same.
+- The transfer index code is untouched. `changes/crosschain-ops-opsfix-rollout/ROLLOUT.md` says
+  `operators` and `monitor` must always switch together; its reason was the index format, which
+  changed between the two images of that rollout and does not change between these two.
+
+Checks of the new image, none of which reads a key or touches the running stack:
+
+- Offline (`--network none`), as the CI workflow `crosschain-ops.yml` runs them: the config check
+  (`src/check-config.ts`: base hub, arbitrum and mainnet spokes, profile stand), the image smoke
+  test (`IMAGE SMOKE PASSED`), `tsc -p /app/ops/tsconfig.json` (exit 0) and the ops regressions:
+  144 tests, 136 pass, 0 fail, 8 skipped (seven need the compiled artifacts and one needs anvil;
+  neither is in the image).
+- One monitor pass beside the live monitor, 13:21:30 to 13:23:51 UTC, exit 0
+  (`ops-image-proof-20261206.json` has every check of both): `src/monitor.ts --once` in a
+  throwaway container outside the compose project, with the server's `ops/.env.server`, the two
+  Telegram variables blanked so that nothing was sent, the live monitor's pacing,
+  `MONITOR_VERIFY_PER_PASS=1`, a copy of the transfer index and of the monitor's event cache as
+  `/data`, no `.env.keys`, no published port. Result: the same 69 check ids as the live monitor;
+  65 ok and 4 warnings against the live 62 ok, 4 warnings and 3 critical. The severity differs
+  for exactly three checks, `governance.base`, `governance.arbitrum` and `governance.mainnet`,
+  which read ok ("78 / 41 / 49 deployment checks pass"). Of the other 66, 62 carry the same
+  message word for word; the three `rpc.*` checks differ by a head block, and `tick.verify` says
+  one Tick re-derived with 49 pending where the live monitor has all 50, because the pass was
+  told to verify one. The four `route.*` checks read "route enabled, bucket 100%".
+
+The service preflight (`--profile tools run --rm preflight`) was not run: it loads `.env.keys`.
+It belongs to a switch of `operators`, not of `monitor`.
+
+The switch, when the owner says so. Only the monitor reads the route limits, and its environment
+has no keys (`env_file: [.env.server]`), so switching `monitor` alone clears the three checks and
+leaves the signing services as they are. From `/root/optimized-rebalancer-contracts`, whose
+working tree is otherwise not to be touched:
+
+```bash
+OLD=sha256:ad99d574f4aacd4846f006e82ea6a3cc1ed380120334470d5e477ce42c07717b
+NEW=sha256:dbd3712bc76e42f01b7595bcc6360cd36b341d1038e23f814f3ff03e372c4052
+R=/root/private-state/route-limits-ops-image-20261206
+install -d -m 700 $R
+cp -p ops/docker-compose.yml $R/docker-compose.pre-route-limits.yml
+docker image inspect thesauros/crosschain-ops:e0779c2eb28fdeba62320662256eca19c1bbb86c --format '{{.Id}}'
+sed -i "/^  monitor:/,/^  indexer:/ s#image: $OLD#image: $NEW#" ops/docker-compose.yml
+diff $R/docker-compose.pre-route-limits.yml ops/docker-compose.yml
+docker compose --env-file ops/.env.server -f ops/docker-compose.yml --profile stand up -d --no-deps --no-build --pull never --force-recreate monitor
+docker inspect ops-operators-1 ops-monitor-1 --format '{{.Name}} {{.Image}} {{.Created}}'
+```
+
+The `inspect` line must print the `NEW` id, and `diff` exactly one changed line, the `image:` of
+the `monitor` service. The pin has to be in that file: the watchdog recreates containers from it
+and sees no override (`EXECUTION.md` of the earlier rollout). Afterwards `ops-operators-1` must
+show its old image and creation time, and `curl -s localhost:8084/status` no critical check
+once the first pass is done; a new monitor re-derives its 50 Ticks five per pass, so
+`tick.verify` reports pending Ticks for the first passes. Do it away from the watchdog's runs
+on the even hours: until its first pass ends a new monitor answers `/health` with 503 and lists
+no check, and the watchdog recreates a monitor in that state. A new monitor process starts with
+no memory of earlier alerts, so Telegram gets its four warnings once and no "resolved" message
+for the three governance checks. To go back,
+copy `$R/docker-compose.pre-route-limits.yml` over the compose file and run the same `up` line.
+For `operators` too, as on 2026-12-02: change the `preflight` and `operators` pins as well, run
+the service preflight first, and recreate `operators` between two hourly cycles.
 
 ## Sending with the authorized tool
 
