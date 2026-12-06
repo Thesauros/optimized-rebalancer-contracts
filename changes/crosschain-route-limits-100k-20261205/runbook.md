@@ -3,10 +3,13 @@
 Change: `crosschain-route-limits-100k-20261205`. It follows `crosschain-route-limits-20261204`
 (the first step, 25 000 USDC), whose runbook is `changes/crosschain-route-limits-20261204/runbook.md`.
 
-**State on 2026-12-06 09:45 UTC.** The four operations of this step are queued with ETA
-2026-12-06 13:00:00 UTC; none is executed. Of the first step, the Arbitrum pair is executed
-(09:37 and 09:38 UTC): Arbitrum -> Base and Base -> Arbitrum carry 25 000 USDC per transfer. Its
-Ethereum pair is queued, and those two routes still carry 100 USDC per transfer.
+**State on 2026-12-06 13:10 UTC.** This change is executed, and the first step before it. Since
+13:06:59 UTC every route of the stand carries **100 000 USDC** per transfer, with a 100 000 USDC
+bucket refilled over a day. No Timelock holds an operation of either step: all eight ids read
+`queued` false. The sixteen transactions of the owner's two authorizations are all sent, and
+neither sender has anything left to send. What remains is the owner's to decide: the merge into
+`main` and the ops image (see "What is left"). Until the ops image is replaced the monitor reads
+three checks critical, which is expected (see "What the monitor shows").
 
 ## In short
 
@@ -46,17 +49,18 @@ the same script as it stands on branch `ops/crosschain-route-limits-20261204`.
 
 | Route | Operation id | Queue transaction (2026-12-05) | State |
 |---|---|---|---|
-| Arbitrum -> Base | `0x3a7f6eeb36e84bc0a8e1f1c69b735bc5a4f93e9e1291d0d4ce5ce94a22f4a6a0` | `0x4e8e4ea9f08639efb3ac9c7d9449bcd40fd22651aa4d7b720cc478f5dd3ad71d`, Arbitrum block 530434963, 11:55:42 UTC | queued |
-| Ethereum -> Base | `0x034deeea9ee125f3e298c9e8c12d4208f5e0826522e8c07b1770e441896256d9` | `0xeb896dca422c03244ad54e8b7f17e3b0cab5e97ed242d1eada97e3ee9e1819f4`, Ethereum block 26563813, 11:55:59 UTC | queued |
-| Base -> Arbitrum | `0xee23d002e57d8cffbcb11a4904c8ebd0d7d92680a8cd40552d5f20f64d46e20e` | `0x8dc339a601767ff3086a43f6bf8e95b64123dccc258e6163511f391845555460`, Base block 66407063, 11:56:28 UTC | queued |
-| Base -> Ethereum | `0x4c9fdce4e02f11842fd297c28ac3f42ae109e04d9960d5a3281b677988f7c07d` | `0x465254e7e8fd2809d2bbb1193bfc22cd087b3d7e7d95e257647fa479acbd72ff`, Base block 66407104, 11:56:36 UTC | queued |
+| Arbitrum -> Base | `0x3a7f6eeb36e84bc0a8e1f1c69b735bc5a4f93e9e1291d0d4ce5ce94a22f4a6a0` | `0x4e8e4ea9f08639efb3ac9c7d9449bcd40fd22651aa4d7b720cc478f5dd3ad71d`, Arbitrum block 530434963, 11:55:42 UTC | executed 2026-12-06 13:05:16 UTC |
+| Ethereum -> Base | `0x034deeea9ee125f3e298c9e8c12d4208f5e0826522e8c07b1770e441896256d9` | `0xeb896dca422c03244ad54e8b7f17e3b0cab5e97ed242d1eada97e3ee9e1819f4`, Ethereum block 26563813, 11:55:59 UTC | executed 2026-12-06 13:05:35 UTC |
+| Base -> Arbitrum | `0xee23d002e57d8cffbcb11a4904c8ebd0d7d92680a8cd40552d5f20f64d46e20e` | `0x8dc339a601767ff3086a43f6bf8e95b64123dccc258e6163511f391845555460`, Base block 66407063, 11:56:28 UTC | executed 2026-12-06 13:06:51 UTC |
+| Base -> Ethereum | `0x4c9fdce4e02f11842fd297c28ac3f42ae109e04d9960d5a3281b677988f7c07d` | `0x465254e7e8fd2809d2bbb1193bfc22cd087b3d7e7d95e257647fa479acbd72ff`, Base block 66407104, 11:56:36 UTC | executed 2026-12-06 13:06:59 UTC |
 
 | | Value |
 |---|---|
 | ETA of all four | 1796562000 = 2026-12-06 13:00:00 UTC |
 | Execute them no later than | 2026-12-20 13:00:00 UTC (ETA + 14 days, `GRACE_PERIOD`) |
 | Plan bundle | `deployments/plans/crosschain-route-limits-2026-12-05T11-46-07-460Z` |
-| Evidence | `queue-20261205.json` in this directory |
+| Evidence, queue | `queue-20261205.json` in this directory |
+| Evidence, execute | `execute-spokes-20261206.json`, `execute-hub-20261206.json` in this directory |
 
 Route ids, agents and Timelocks are those of the first step's runbook. Each id and the queue and
 execute calldata were recomputed with `cast` from target, value, signature, data and ETA before
@@ -92,11 +96,50 @@ Two rules, both enforced by the sender of this branch:
   faster than it can come back. The execute step refuses a hub route until its return route reads
   100 000 USDC.
 
-After the last execute: merge both branches (this one contains the first), ship an ops build made
-from this registry, and record the transactions here. Not after the first step: an image built
-from either registry reads the other step's limits as a critical difference.
+Done in that order on 2026-12-06: the first step's Ethereum pair at 13:03:11 and 13:04:21 UTC,
+then this step's spokes at 13:05:16 and 13:05:35 and its hub pair at 13:06:51 and 13:06:59 (see
+"Execution on 2026-12-06"). No ops build was shipped between the steps: an image built from
+either registry reads the other step's limits as a critical difference.
+
+## What is left
+
+Nothing is left to send. What remains is for the owner to decide or to do.
+
+1. **Merge into `main`.** This branch holds both steps: the first step's branch is merged into it
+   (commit `96784b2`). On 2026-12-06 13:15 UTC it was no commit behind `main` (`ba66f9f`), so it
+   merges as a fast-forward. Until then `main` carries the registry of the 50-100 USD stand
+   (100 USDC per transfer, a 200 USDC bucket), and an ops image built from `main` reports the live
+   routes as a critical difference, as the running one does.
+2. **Ops image.** The three `governance.<chain>` checks stay critical until the monitor runs an
+   image built from this registry. Facts for that build, read on 2026-12-06:
+   - Running: `thesauros/crosschain-ops:c278d98f1a05e30243c6ef21a6938626816f3631`, image id
+     `sha256:ad99d574f4aacd4846f006e82ea6a3cc1ed380120334470d5e477ce42c07717b`, containers created
+     2026-12-02 21:17:52 UTC. The live compose file
+     `/root/optimized-rebalancer-contracts/ops/docker-compose.yml` pins `preflight`, `operators`
+     and `monitor` to that id.
+   - Of the paths the image is built from (`.dockerignore` allowlist), this branch differs from
+     `c278d98` in `deploy/crosschain/registry.ts` (the stand route limits) and in the SOL-3 change
+     that is already in `main`: `ops/src/native.ts`, one line of `ops/src/snapshot.ts` and
+     `ops/src/solana/*`. That change is on the Solana path. The stand runs with
+     `CROSSCHAIN_NETWORKS=base,arbitrum,mainnet` and no variable whose name starts with `SOLANA`
+     or `NATIVE`, and `snapshot.ts` keeps only the native spokes of the configured chains. That it
+     changes nothing here is read from the code and the variable names, not from a run; one
+     read-only monitor pass of the new image (`--once`, no keys) settles it before any switch.
+   - How the image was replaced on 2026-12-02 (`changes/crosschain-ops-opsfix-rollout/ROLLOUT.md`
+     and `EXECUTION.md`): build from a clean checkout, tag it with the commit hash, and replace
+     the pinned `image:` lines in the live compose file itself, with a copy kept. An override file
+     does not hold: the watchdog recreates containers from that one file.
+   - Only the monitor reads the route limits. Switching the `monitor` service alone clears the
+     three checks; its environment has no keys (`env_file: [.env.server]` in the compose file).
+     `operators` holds the keys and does not read the limits.
+   - The owner was asked on 2026-12-06 10:02 UTC whether to build and switch right after the last
+     execute, and had not answered by 13:10 UTC, so the image and the compose file are untouched.
+3. **The allocator's own cap**, on its own server (see "Open points").
 
 ## Sending with the authorized tool
+
+All four executes are done; this section is the record of what was run, not something to run
+again.
 
 `CROSSCHAIN_PROFILE=stand` in every command. Without `--broadcast` the tool signs nothing: it checks,
 simulates and prices. Run that first each time. The first step's commands are in its own runbook
@@ -113,7 +156,9 @@ npm run execute:route-limits -- --plan $P --step execute --routes base-arbitrum,
 
 The spokes and the hub go in separate runs: the hub check reads the return routes at the start of
 a run. Read-only state at any time: `npm run prepare:route-limits -- --eta 1796562000 --out <new dir>`
-prints `queued`, `executable` and `done` for each operation of this step.
+prints `queued`, `executable` and `done` for each operation of this step. Run on 2026-12-06 at
+13:14:46 UTC, after the last execute, it read `APPLIED_NOTHING_TO_DO`: no blockers, no warnings,
+and each of the four operations `queued` false, `executable` false, `done` true.
 
 **When a run prints only `could not coalesce error`.** The tool's first read of the chains failed;
 it had not started on an operation. A run that has started writes the `--out` file before it
@@ -121,10 +166,13 @@ signs, so while that file does not exist nothing was signed or sent, and the sam
 run again a few seconds later. If the `--out` file exists, do not rerun: read the file and the
 chain first.
 
-What is known about that error. On 2026-12-06 it was read once, during the first step's dry run:
-`eth_getStorageAt` on Base at the block the tool had just read as the head answered
-`{"code":-32001,"message":"block not found: 0x3fb3dd2"}`; the first step's runbook has the times.
-Reruns seconds later passed. On 2026-12-05 the queue run of this step passed fifteen minutes
+What is known about that error. On 2026-12-06 it was read first during the first step's dry run
+of 09:36 UTC: `eth_getStorageAt` on Base at the block the tool had just read as the head answered
+`{"code":-32001,"message":"block not found: 0x3fb3dd2"}`. In the sitting of 13:00 UTC the four
+dry runs that stopped logged the same request and the same kind of answer, and the first try of
+every run stopped while the second, five to seven seconds later, passed (the first step's
+runbook has the times and the blocks; "Execution on 2026-12-06" below has this step's runs).
+On 2026-12-05 the queue run of this step passed fifteen minutes
 after the last fork run, and the seven attempts before it stopped at the same line and sent
 nothing; what the endpoint answered that day was not read. This runbook then put those failures
 down to a burst limit by IP on the public endpoints; that explanation is not established. The
@@ -132,6 +180,10 @@ ops services on this server send their Base transactions through the same public
 fork rehearsals still stay away from their hourly cycle.
 
 ## The owner sends instead
+
+No step remains to send; this section is kept as the record of the alternative that was offered.
+Do not run its `execute` lines now: every operation is executed, and they would revert
+`Timelock__NotQueued`.
 
 Any remaining step can be sent by the owner with Foundry. The blocks hold no comments and split no
 variables, so they paste the same into bash and zsh. Never put a raw private key on the command line.
@@ -173,6 +225,25 @@ gone: `cast call <timelock> 'queued(bytes32)(bool)' <first-step id> --rpc-url <r
   reads `crit`. `ops/src/checks/deployment.ts` compares each route's `maxPerTransfer` and
   `capacity` with the registry inside the running image, built with 100 / 200. Between the two
   steps the routes read 25 000, after the second 100 000; the image knows neither.
+- State after the last execute, pass of 13:09:39 UTC on 2026-12-06: 69 checks, 62 ok, 4 warnings
+  (the three stand-mode notes and `gas.deployer.arbitrum`, 0.0000963 ETH), 3 critical:
+  `governance.base` ("route base->arbitrum; route base->mainnet"), `governance.arbitrum` ("route
+  arbitrum->base") and `governance.mainnet` ("route mainnet->base"). The three `timelock.*`
+  warnings are gone: nothing is queued. While a check is critical the monitor's `/health` answers
+  503 and Docker marks `ops-monitor-1` unhealthy; `ops-operators-1` stays healthy. Both containers
+  kept their creation time of 2026-12-02 21:17:52 UTC.
+- What reaches Telegram until the image is replaced: the monitor repeats each critical check
+  every 30 minutes (`MONITOR_REPEAT_MINUTES`), and the watchdog (`xc-watchdog.service`, every two
+  hours on the hour) sends two messages per run, "a failure was found, recovery started" and
+  "automatic recovery did not fix it, attempts 0". The watchdog restarts nothing for these
+  checks: its runs of 10:00 and 12:00 UTC listed `governance.base` and `governance.arbitrum`
+  without a restart target, took no action and ended `unresolved` with exit status 1; later runs
+  are expected to list `governance.mainnet` too. The first step's runbook has how that was read
+  from the script.
+- The monitor logged one failed Telegram send at 13:04:08 UTC (`fetch failed`), the only one in
+  24 hours. It marks an alert as sent whether or not the send worked (`ops/src/monitor.ts` sets
+  `lastAlert` after the call; `telegram()` in `ops/src/util.ts` logs the error and returns), so
+  that one message is lost. Which one is not logged; a critical check repeats 30 minutes later.
 - The ops keeper and nav services send four transactions an hour from the governance account on
   Base and count nonces locally. After any transaction sent from that account by someone else,
   the first of them to send next fails one iteration with "nonce has already been used" and the
@@ -185,6 +256,57 @@ gone: `cast call <timelock> 'queued(bytes32)(bool)' <first-step id> --rpc-url <r
 - With the Tick at 12:34:06 UTC and a cycle about 61 minutes long, the cycles of 2026-12-06 fall
   near 08:52 and 09:53 UTC and, after the delay the 09:30 executes add, near 12:57 UTC. Read the
   operators' log before a Base transaction and let a cycle that is due finish first.
+- The cycle before the 13:00 sitting was over in time: Tick 1165 was accepted at 12:57:26 UTC
+  (NAV 51 368.91 USDC) and the keeper's three followed at 12:58:00 to 12:58:10. The three Base
+  executes of the sitting went out at 13:04:21, 13:06:51 and 13:06:59 UTC (nonces 5216 to 5218),
+  about 50 minutes before the next cycle, due near 13:58 UTC. That cycle is expected to fail one
+  iteration with "nonce has already been used" and to complete a minute later; it had not run
+  when this was written.
+
+## Execution on 2026-12-06
+
+| Route | Execute transaction | Block, time | Nonce | Gas used | Fee |
+|---|---|---|---|---|---|
+| Arbitrum -> Base | `0xd910d9b50ad4f575c469ddabb1251e9349f08b1388bb5dcd5d5442a17aa2c43b` | Arbitrum 530788190, 13:05:16 UTC | 694 | 65 801 | 0.00000141 ETH |
+| Ethereum -> Base | `0x3222702949a782bcfa40f7754fb4816437f87c388bc750bf584c4fd91c15c29c` | Ethereum 26571340, 13:05:35 UTC | 89 | 65 801 | 0.000101 ETH at a base fee of 1.42 gwei |
+| Base -> Arbitrum | `0x7484c2259ecaefb6c727166f0013a98f5789092f9752713917cbf76c6ebcb731` | Base 66860180, 13:06:51 UTC | 5217 | 65 801 | 0.00000103 ETH, L1 data fee included |
+| Base -> Ethereum | `0x41e7d60ef708fb7b18ed4e7d5edf97d4f565da1513b23e0942ff7162d8aed515` | Base 66860219, 13:06:59 UTC | 5218 | 65 789 | 0.00000102 ETH, L1 data fee included |
+
+The first step's Ethereum pair ran just before, in its own worktree: Ethereum -> Base at 13:03:11
+and Base -> Ethereum at 13:04:21 UTC (its runbook has the transactions). This step's evidence
+records 25 000 USDC as each route's state before its own execute, so on every route the first
+step had run first.
+
+Each transaction was read back with `cast`, apart from the sender's own checks: status 1, sender the
+governance account, recipient the Timelock; one `Executed` event with the id, target, value 0,
+signature, data and ETA of the plan; one `RouteConfigured` event with enabled, 10 bps,
+100 000 000 000, 100 000 000 000 and 1 157 407; `queued(id)` false; the route reads those values on
+its unchanged adapter and peer agent. The operation ids were recomputed with `cast` from target,
+value, signature, data and ETA. The hub pair went out in one run, after both return routes read
+100 000 USDC.
+
+`configureRoute` leaves the stored bucket level and its timestamp alone: 200 USDC on
+Arbitrum -> Base and on Ethereum -> Base, 199 USDC on Base -> Arbitrum and on Base -> Ethereum,
+all four stamped 2026-12-02. A transfer adds the refill for the time since that stamp and caps
+the sum at the capacity, so the buckets count as full, 100 000 USDC.
+
+Runs of the tool, all times UTC. Spokes: the dry run stopped at `could not coalesce error` at
+13:04:55 and passed at 13:05:02; the run with `--broadcast` stopped at the same line at 13:05:09,
+with no evidence file and nothing signed, and went through at 13:05:14. Hub: the dry run stopped
+at 13:06:23 and passed at 13:06:29; the run with `--broadcast` stopped at 13:06:43, again with no
+evidence file, and went through at 13:06:48. Both dry runs that stopped logged
+`block not found` from Base for the block just read as the head (`0x3fc3252`, `0x3fc3409`).
+
+## Live state on 2026-12-06 13:10 UTC (read-only)
+
+- All four routes: enabled, on their adapters and peer agents, 10 bps, 100 000 USDC per transfer,
+  a 100 000 USDC bucket, 1 157 407 units per second (read with `cast` at 13:08:36 UTC, and by the
+  generator at 13:14:46 UTC as `APPLIED_NOTHING_TO_DO`).
+- No Timelock holds an operation of either step: the eight ids read `queued` false at 13:08:10 UTC.
+- Governance account: nonce 90 on Ethereum, 5219 on Base, 695 on Arbitrum; two, three and one
+  above the values of 13:02 UTC, the six executes of the sitting and nothing else. Gas left:
+  0.00553 ETH on Ethereum, 0.00258 ETH on Base, 0.0000963 ETH on Arbitrum.
+- Vault: NAV 51 368.91 USDC (Tick 1165 of 12:57:26 UTC).
 
 ## Live state on 2026-12-05 12:00 UTC (read-only)
 
@@ -242,11 +364,13 @@ owner impersonated, no key), in the order planned for 2026-12-06:
 
 ## Undo
 
-- Before execution: `Timelock.cancel` with the same arguments removes a queued operation. The
-  agent's authorization does not cover it; the owner sends `tl cancel <same arguments>` with the
-  block above. To give up this step only, cancel its four operations and leave the first step's.
-- After execution: the guardian or ADMIN stops a route at once with `ChainAgent.disableRoute(routeId)`.
-  Lowering a limit again takes another Timelock operation (edit the registry, regenerate).
+- Before execution (no longer applies, every operation is executed): `Timelock.cancel` with the
+  same arguments removes a queued operation. The agent's authorization does not cover it; the
+  owner sends `tl cancel <same arguments>` with the block above. To give up this step only,
+  cancel its four operations and leave the first step's.
+- After execution, which is the state now: the guardian or ADMIN stops a route at once with
+  `ChainAgent.disableRoute(routeId)`. Lowering a limit again takes another Timelock operation
+  (edit the registry, regenerate) and its own 24 hours.
 
 ## Open points
 
@@ -262,5 +386,12 @@ owner impersonated, no key), in the order planned for 2026-12-06:
   there too, moves stay at 100 USD whatever the contracts allow.
 - **HUB-1 is not live.** The larger the amount in flight, the more an overdue transfer matters, and
   the fix that defers exits while one is overdue is in `main` but not deployed (REPORT.md §5.2).
+- **The generator reads at the head block.** `snapshotLimits` in `scripts/prepare-route-limits.ts`
+  takes the latest block and at once reads the state at that block number; on Base that request
+  can be answered `block not found`, and the tool stops with one opaque line. On 2026-12-06 that
+  stopped 13 of the sender's 25 runs across the two steps and one of the two read-only runs after
+  them; none had signed anything. Reading a few blocks behind the head, or repeating a read
+  answered -32001, would remove the reruns. Not changed while the change was in flight, so that
+  the tools stayed the ones that were rehearsed; worth a small follow-up change.
 - **CTO memory.** `.cto-skill/` is not present on this server, so `AGENTS.md`' start and end steps
   were not run for this change.
