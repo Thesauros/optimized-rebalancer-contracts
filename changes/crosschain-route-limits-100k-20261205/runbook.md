@@ -3,13 +3,15 @@
 Change: `crosschain-route-limits-100k-20261205`. It follows `crosschain-route-limits-20261204`
 (the first step, 25 000 USDC), whose runbook is `changes/crosschain-route-limits-20261204/runbook.md`.
 
-**State on 2026-12-06 13:10 UTC.** This change is executed, and the first step before it. Since
+**State on 2026-12-06 14:05 UTC.** This change is executed, and the first step before it. Since
 13:06:59 UTC every route of the stand carries **100 000 USDC** per transfer, with a 100 000 USDC
 bucket refilled over a day. No Timelock holds an operation of either step: all eight ids read
 `queued` false. The sixteen transactions of the owner's two authorizations are all sent, and
-neither sender has anything left to send. What remains is the owner's to decide: the merge into
-`main` and the ops image (see "What is left"). Until the ops image is replaced the monitor reads
-three checks critical, which is expected (see "What the monitor shows").
+neither sender has anything left to send. The ops cycle that followed (Tick 1166, 13:59:32 UTC)
+ran as expected. What remains is the owner's to decide: the merge into `main` and the switch to
+the new ops image, which is built and proven but not in use (see "What is left"). Until that
+switch the monitor reads three checks critical, which is expected (see "What the monitor
+shows").
 
 ## In short
 
@@ -115,7 +117,7 @@ Nothing is left to send. What remains is for the owner to decide or to do.
    server and was checked without touching the running stack (see "Ops image built on
    2026-12-06"). The switch itself edits the live compose file and recreates a container, so it
    waits for the owner: asked on 2026-12-06 at 10:02 UTC and again after the last execute, no
-   answer by 13:30 UTC. The running containers and the compose file are untouched.
+   answer by 14:05 UTC. The running containers and the compose file are untouched.
 3. **The allocator's own cap**, on its own server (see "Open points").
 
 ## Ops image built on 2026-12-06
@@ -309,9 +311,9 @@ gone: `cast call <timelock> 'queued(bytes32)(bool)' <first-step id> --rpc-url <r
   hours on the hour) sends two messages per run, "a failure was found, recovery started" and
   "automatic recovery did not fix it, attempts 0". The watchdog restarts nothing for these
   checks: its runs of 10:00 and 12:00 UTC listed `governance.base` and `governance.arbitrum`
-  without a restart target, took no action and ended `unresolved` with exit status 1; later runs
-  are expected to list `governance.mainnet` too. The first step's runbook has how that was read
-  from the script.
+  without a restart target, took no action and ended `unresolved` with exit status 1; the run of
+  14:00 UTC did the same with all three. After it both containers still had their creation time
+  of 2026-12-02 21:17:52 UTC. The first step's runbook has how that was read from the script.
 - The monitor logged one failed Telegram send at 13:04:08 UTC (`fetch failed`), the only one in
   24 hours. It marks an alert as sent whether or not the send worked (`ops/src/monitor.ts` sets
   `lastAlert` after the call; `telegram()` in `ops/src/util.ts` logs the error and returns), so
@@ -331,9 +333,13 @@ gone: `cast call <timelock> 'queued(bytes32)(bool)' <first-step id> --rpc-url <r
 - The cycle before the 13:00 sitting was over in time: Tick 1165 was accepted at 12:57:26 UTC
   (NAV 51 368.91 USDC) and the keeper's three followed at 12:58:00 to 12:58:10. The three Base
   executes of the sitting went out at 13:04:21, 13:06:51 and 13:06:59 UTC (nonces 5216 to 5218),
-  about 50 minutes before the next cycle, due near 13:58 UTC. That cycle is expected to fail one
-  iteration with "nonce has already been used" and to complete a minute later; it had not run
-  when this was written.
+  about 50 minutes before the next cycle. That cycle ran as the earlier ones after an outside
+  transaction: nav built the snapshot of Tick 1166 at 13:58:15 UTC and failed that iteration at
+  13:58:16 with "nonce has already been used"; it built the snapshot again at 13:59:27, and
+  Tick 1166 was accepted at 13:59:32 (NAV 51 368.94 USDC, four positions, nothing in flight); the
+  keeper's three followed at 13:59:55 to 14:00:06. The account's nonce on Base then read 5223,
+  the four transactions of the cycle above 5219. Apart from these lines the operators logged
+  only their routine "no tick due" between 13:08 and 14:00 UTC.
 
 ## Execution on 2026-12-06
 
