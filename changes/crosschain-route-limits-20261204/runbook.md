@@ -2,9 +2,10 @@
 
 Change: `crosschain-route-limits-20261204`.
 
-**State on 2026-12-05 11:20 UTC.** All four Timelock operations are queued. The three on Base and
-Arbitrum carry ETA 2026-12-06 09:30:00 UTC, the Ethereum one 2026-12-06 13:00:00 UTC. Nothing is
-executed yet: every live route still carries 100 USDC per transfer.
+**State on 2026-12-06 09:45 UTC.** The Arbitrum pair is executed: Arbitrum -> Base and
+Base -> Arbitrum carry 25 000 USDC per transfer. The Ethereum pair is still queued and still
+carries 100 USDC per transfer: the Ethereum operation has ETA 2026-12-06 13:00:00 UTC, and
+Base -> Ethereum waits for it, the hub route after its return route.
 
 **A second step follows.** On 2026-12-05 the owner raised the target to 100 000 USDC per transfer.
 A queued operation cannot be edited, so four more operations were queued the same day with ETA
@@ -52,8 +53,8 @@ refill 2 314 -> 289 351 units per second.
 
 | Route | Operation id | Queue transaction (2026-12-05) | State |
 |---|---|---|---|
-| Arbitrum -> Base | `0xb62ad11a8eeeafc80c0982720b71ab0d2b859a369a6cd4dd6ced57d6195f3397` | `0x8c487046bc61181ecc7f00b53cf93f5913912dc43d7870ee8187f5f9cbb350eb`, Arbitrum block 530387249, 08:33:07 UTC | queued |
-| Base -> Arbitrum | `0x203461ced7291b25a09586c37a62a7b31ded07b7b981bfa272796a2caf69f738` | `0x014bd73f8504d6c0596376fa1e49c783f4e93f035537b313d0a4701c15a94982`, Base block 66346159, 08:33:27 UTC | queued |
+| Arbitrum -> Base | `0xb62ad11a8eeeafc80c0982720b71ab0d2b859a369a6cd4dd6ced57d6195f3397` | `0x8c487046bc61181ecc7f00b53cf93f5913912dc43d7870ee8187f5f9cbb350eb`, Arbitrum block 530387249, 08:33:07 UTC | executed 2026-12-06 09:37:32 UTC |
+| Base -> Arbitrum | `0x203461ced7291b25a09586c37a62a7b31ded07b7b981bfa272796a2caf69f738` | `0x014bd73f8504d6c0596376fa1e49c783f4e93f035537b313d0a4701c15a94982`, Base block 66346159, 08:33:27 UTC | executed 2026-12-06 09:38:19 UTC |
 | Base -> Ethereum | `0x04ee0f91b6542f36aad8e057dd3f25c2e58e7c1a8337c67f88ad3ece46d00276` | `0x818602c7ec99f86575ac9bb29f2ebcf9c52e0997c88bbd8c8eb1527570696432`, Base block 66346201, 08:33:35 UTC | queued |
 | Ethereum -> Base | `0xb4e3338799d2d13b5815040f4ef2e882768b09a80bba271e90a6a1af984e1e58` | `0xacc82ca256af5fb098b537305872c8dcc8e783c5d123090c4ad1e3e1f28f443a`, Ethereum block 26563620, 11:17:23 UTC | queued |
 
@@ -64,7 +65,8 @@ refill 2 314 -> 289 351 units per second.
 | ETA of the Ethereum operation | 1796562000 = 2026-12-06 13:00:00 UTC |
 | Execute it no later than | 2026-12-20 13:00:00 UTC |
 | Plan bundle for every execute | `deployments/plans/crosschain-route-limits-2026-12-05T11-16-43-808Z` |
-| Evidence | `queue-arbitrum-20261205.json`, `queue-base-20261205.json`, `queue-mainnet-20261205.json` in this directory |
+| Evidence, queue | `queue-arbitrum-20261205.json`, `queue-base-20261205.json`, `queue-mainnet-20261205.json` in this directory |
+| Evidence, execute | `execute-arbitrum-20261206.json`, `execute-base-arbitrum-20261206.json` in this directory |
 
 Two bundles are in the tree. The three queue transactions of 08:33 UTC were sent from
 `...2026-12-05T08-28-57-356Z`. Its Ethereum operation (id `0xd34cfd3b...3192`, ETA 09:30 UTC) was
@@ -88,13 +90,15 @@ the Arbitrum evidence file, written a minute earlier, was not committed yet.
 
 ## What is left
 
-1. **Execute from 2026-12-06 09:30 UTC:** Arbitrum -> Base, then Base -> Arbitrum.
+1. Done on 2026-12-06 09:37 to 09:38 UTC: Arbitrum -> Base, then Base -> Arbitrum (see "Execution
+   on 2026-12-06").
 2. **Execute from 2026-12-06 13:00 UTC:** Ethereum -> Base, then Base -> Ethereum. A hub route
    raised before its return route lets capital reach a spoke faster than it can come back, so
    Base -> Ethereum waits although its own ETA has passed. It stays executable until 2026-12-20.
-   The Ethereum execute takes about 66 000 gas; the account holds 0.0058 ETH there, enough up to
-   the 15 gwei base fee above which the sender refuses unless `--max-base-fee-gwei` says otherwise
-   (the base fee stood at 160 to 367 gwei for an hour late on 2026-12-04).
+   The Ethereum execute takes about 66 000 gas, and each step has one. The account holds
+   0.0057 ETH there (nonce 88 at 10:00 UTC on 2026-12-06, base fee 0.17 gwei), enough for both up
+   to the 15 gwei base fee above which the sender refuses unless `--max-base-fee-gwei` says
+   otherwise (the base fee stood at 160 to 367 gwei for an hour late on 2026-12-04).
 3. **After the last execute:** record the transactions here and go on to the second step (its
    runbook, see the top of this file). Do not ship an ops build between the steps. After the
    second step: merge its branch, which contains this one, and ship an ops build made from its
@@ -138,6 +142,13 @@ same ETA, checks it against `AUTHORIZED`, checks that the key is the Timelock ow
 caps the base fee, checks the balance and waits out any pending transaction of the account. After
 it: receipt, Timelock event, `queued(id)`, the route on chain. It stops at the first failure and
 never resends. A hub route is refused until its return route reads the target limits.
+
+**When a run prints only `could not coalesce error`.** The tool's first read of the chains failed;
+it had not started on an operation. A run that has started writes the `--out` file before it signs,
+so while that file does not exist nothing was signed or sent, and the same command can be run
+again a few seconds later. On 2026-12-06 the cause was read once (see "Execution on 2026-12-06"):
+the Base endpoint answered `block not found` for the block the tool had just read as the head. If
+the `--out` file exists, do not rerun: read the file and the chain first.
 
 ## The owner sends instead
 
@@ -188,23 +199,82 @@ tl execute 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F6067
   registry inside the running image, built with 100 / 200. Ship the new build right after the last
   execute, and not before: an image with the new registry reports the same difference the other
   way round while the old limits are live.
+  Seen on 2026-12-06: `governance.arbitrum` turned `crit` in the monitor pass of 09:38:41 UTC
+  ("route arbitrum->base"), `governance.base` in the pass of 09:41:26 ("route base->arbitrum");
+  that pass read 60 ok, 7 warnings, 2 critical, with three operations queued on Base, one on
+  Arbitrum and two on Ethereum. While a check is critical the monitor's `/health` answers 503,
+  so Docker has marked `ops-monitor-1` unhealthy since 09:41; `ops-operators-1` stays healthy.
+  The monitor repeats each critical alert in Telegram every 30 minutes (`MONITOR_REPEAT_MINUTES`).
+  Only the monitor compares the live EVM routes with the registry: `ops/src/checks/deployment.ts`
+  is the one place in `ops/src` that does, and only `monitor.ts` imports it. Preflight and the
+  operators do not read these limits.
+- The watchdog (`xc-watchdog.service`, every two hours on the hour, script
+  `/usr/local/sbin/xc-autofix-watchdog`) restarts nothing because of these checks. Read from the
+  script on 2026-12-06: a critical monitor check other than `tick.age` carries no restart target,
+  and an unhealthy monitor is left alone while its last pass is under ten minutes old and without
+  an error. Each run still sends two Telegram messages: a failure was found and recovery started,
+  then automatic recovery did not fix it, attempts 0. Expect them every two hours until the new
+  ops image runs. The run of 2026-12-06 10:00 UTC did exactly that: issues `governance.base` and
+  `governance.arbitrum` without a target, no action, phase `unresolved`, and exit status 1, which
+  systemd logs as a failed start of the unit. Both containers kept their creation time of
+  2026-12-02 21:17:52 UTC.
 - The ops keeper and nav services send four transactions an hour from the governance account on
   Base (`closeEpoch`, `clearRedeems`, `clearDeposits`, the Tick), within about 40 seconds. Send the
   Base transactions outside that minute. The cycle comes about a minute later every hour, and a
   failed iteration (next point) delays it by one more: the Tick landed at 09:29:01, 10:29:55 and
-  11:31:58 UTC on 2026-12-05. That puts the cycles of 2026-12-06 near 09:53 and 12:57 UTC, the
-  second one close to the 13:00 sitting. Read the operators' log before a Base transaction and
-  let a cycle that is due finish first.
+  11:31:58 UTC on 2026-12-05, and at 08:52:36 and 09:54:41 UTC on 2026-12-06. That puts the next
+  cycles near 10:55, 11:56 and 12:58 UTC, the last one close to the 13:00 sitting. Read the
+  operators' log before a Base transaction (`secondsSinceLast` in the nav lines; a Tick is due at
+  3 600) and let a cycle that is due finish first.
 - Those services count nonces locally (`NonceManager` in `ops/src/config.ts`) and re-read the chain
   only after a failed iteration. After any transaction sent from that account by someone else, the
   first of them to send next therefore fails one iteration with "nonce has already been used",
-  resets, and the cycle completes about a minute later. Seen three times: on 2026-12-04 12:07 to
-  12:09 UTC after the owner's manual transactions (one failed iteration, then Tick 1116 and the
-  three keeper transactions); on 2026-12-05 09:28 to 09:29 UTC after the two queue transactions on
-  Base (the keeper failed at 09:28:17, Tick 1138 at 09:29:01, the keeper's three at 09:29:23 to
-  09:29:29); and on 2026-12-05 11:30 to 11:32 UTC after the owner's bridge deposit on Base (nav
-  failed at 11:30:45, Tick 1140 at 11:31:58, the keeper's three at 11:32:08 to 11:32:18). Expect
-  the same once after each run of executes on Base.
+  resets, and the cycle completes about a minute later. Seen four times in this change: on
+  2026-12-04 12:07 to 12:09 UTC after the owner's manual transactions (one failed iteration, then
+  Tick 1116 and the three keeper transactions); on 2026-12-05 09:28 to 09:29 UTC after the two
+  queue transactions on Base (the keeper failed at 09:28:17, Tick 1138 at 09:29:01, the keeper's
+  three at 09:29:23 to 09:29:29); on 2026-12-05 11:30 to 11:32 UTC after the owner's bridge
+  deposit on Base (nav failed at 11:30:45, Tick 1140 at 11:31:58, the keeper's three at 11:32:08
+  to 11:32:18); and on 2026-12-06 09:53 to 09:55 UTC after the Base -> Arbitrum execute (nav
+  failed at 09:53:26, Tick 1162 was accepted at 09:54:41 with NAV 51 368.83 USDC, the keeper's
+  three followed at 09:55:17 to 09:55:27). The second step's runbook has one more, of 12:32 UTC
+  on 2026-12-05. Expect the same once after each run of executes on Base.
+
+## Execution on 2026-12-06
+
+| Route | Execute transaction | Block, time | Nonce | Gas used | Fee |
+|---|---|---|---|---|---|
+| Arbitrum -> Base | `0xc12dce4c6d618a631110609ab4ee67a70d4326e5c7921b17b1fd2a676148c6b4` | Arbitrum 530738494, 09:37:32 UTC | 693 | 65 801 | 0.00000144 ETH |
+| Base -> Arbitrum | `0xfc1c1ca9e7b9ca9ef9087b63f0df6bf45f8aadc04563cb2ce095bdca21bf8196` | Base 66797620, 09:38:19 UTC | 5199 | 65 801 | 0.00000099 ETH, L1 data fee included |
+
+Each transaction was read back with `cast`, apart from the sender's own checks: status 1, sender the
+governance account, recipient the Timelock; one `Executed` event with the id, target, value 0,
+signature, data and ETA of the plan; one `RouteConfigured` event with enabled, 10 bps,
+25 000 000 000, 25 000 000 000 and 289 351; `queued(id)` false; the route reads those values on its
+unchanged adapter and peer agent. The operation ids were recomputed with `cast` from target, value,
+signature, data and ETA. The Base transaction went out after the Arbitrum route read the target,
+and 15 minutes before the ops cycle due near 09:53 UTC.
+
+`configureRoute` leaves the stored bucket level and its timestamp alone: 200 USDC on
+Arbitrum -> Base and 199 USDC on Base -> Arbitrum, both stamped 2026-12-02. A transfer adds the
+refill for the time since that stamp and caps the sum at the capacity, so both buckets count as
+full, 25 000 USDC.
+
+Runs of the tool, all times UTC. Arbitrum -> Base: the dry run stopped at `could not coalesce error`
+at 09:32:52, 09:34:21 and 09:36:16 and passed at 09:37:13; the run with `--broadcast` stopped at
+the same line at 09:37:20 and 09:37:25, with no evidence file and nothing signed, and went through
+at 09:37:30. Base -> Arbitrum: the dry run of 09:37:56 and the run with `--broadcast` of 09:38:15
+passed at once.
+
+The dry run of 09:36:16 ran with a request log (a preload that prints the JSON-RPC errors ethers
+receives and changes nothing). The failing request was `eth_getStorageAt` of the hub
+agent's implementation slot on Base at block `0x3fb3dd2`; the endpoint answered
+`{"code":-32001,"message":"block not found: 0x3fb3dd2"}`. The generator reads the head block and
+then the state at that block number. Base produces a block every 0.2 s, and the request that
+follows can be answered before that block is known where it lands; that reading of the answer is
+an inference, the answer itself is what was read. The generator's read alone passed in 0.8 s at
+09:35:33. The failures of 2026-12-05 printed the same line, and what the endpoint answered then
+was not read: the burst-limit explanation written down that day is not established.
 
 ## Live state on 2026-12-05 11:20 UTC (read-only)
 
@@ -285,5 +355,11 @@ bucket, the unfunded Ethereum wallet, an execute before the ETA and a hub route 
 - **HUB-1 is not live.** The larger the amount in flight, the more an overdue transfer matters, and
   the fix that defers exits while one is overdue is in `main` but not deployed (REPORT.md §5.2).
   `maxInFlightRatio` is 60% of NAV on the stand.
+- **The generator reads at the head block.** `snapshotLimits` in `scripts/prepare-route-limits.ts`
+  takes the latest block and at once reads the state at that block number. On Base that request
+  can be answered `block not found` (see "Execution on 2026-12-06"), and the tool then stops with
+  one opaque line. Reading a few blocks behind the head, or repeating a read answered -32001,
+  would remove the reruns. Not changed while this change is in flight, so that the tools stay the
+  ones that were rehearsed.
 - **CTO memory.** `.cto-skill/` is not present on this server, so `AGENTS.md`' start and end steps
   were not run for this change.
