@@ -3,10 +3,10 @@
 Change: `crosschain-route-limits-100k-20261205`. It follows `crosschain-route-limits-20261204`
 (the first step, 25 000 USDC), whose runbook is `changes/crosschain-route-limits-20261204/runbook.md`.
 
-**State on 2026-12-05 12:00 UTC.** The four operations of this step are queued with ETA
-2026-12-06 13:00:00 UTC. The four operations of the first step are queued too (ETA 09:30 and
-13:00 UTC the same day). Nothing is executed yet: every live route still carries 100 USDC per
-transfer.
+**State on 2026-12-06 09:45 UTC.** The four operations of this step are queued with ETA
+2026-12-06 13:00:00 UTC; none is executed. Of the first step, the Arbitrum pair is executed
+(09:37 and 09:38 UTC): Arbitrum -> Base and Base -> Arbitrum carry 25 000 USDC per transfer. Its
+Ethereum pair is queued, and those two routes still carry 100 USDC per transfer.
 
 ## In short
 
@@ -115,13 +115,21 @@ The spokes and the hub go in separate runs: the hub check reads the return route
 a run. Read-only state at any time: `npm run prepare:route-limits -- --eta 1796562000 --out <new dir>`
 prints `queued`, `executable` and `done` for each operation of this step.
 
-Pace the runs. The public RPC endpoints in `.env` limit bursts by IP, and one run reads all three
-chains. A run that hits the limit stops with "could not coalesce error" before anything is sent;
-wait two or three minutes and run it again. The queue run of 2026-12-05 passed fifteen
-minutes after the last fork run; the seven attempts before it stopped at that error and sent
-nothing. A fork rehearsal exhausts the limit for several
-minutes. The ops services on this server send their Base transactions through the same public
-endpoint, so keep rehearsals and repeated runs away from their hourly cycle.
+**When a run prints only `could not coalesce error`.** The tool's first read of the chains failed;
+it had not started on an operation. A run that has started writes the `--out` file before it
+signs, so while that file does not exist nothing was signed or sent, and the same command can be
+run again a few seconds later. If the `--out` file exists, do not rerun: read the file and the
+chain first.
+
+What is known about that error. On 2026-12-06 it was read once, during the first step's dry run:
+`eth_getStorageAt` on Base at the block the tool had just read as the head answered
+`{"code":-32001,"message":"block not found: 0x3fb3dd2"}`; the first step's runbook has the times.
+Reruns seconds later passed. On 2026-12-05 the queue run of this step passed fifteen minutes
+after the last fork run, and the seven attempts before it stopped at the same line and sent
+nothing; what the endpoint answered that day was not read. This runbook then put those failures
+down to a burst limit by IP on the public endpoints; that explanation is not established. The
+ops services on this server send their Base transactions through the same public endpoint, so
+fork rehearsals still stay away from their hourly cycle.
 
 ## The owner sends instead
 
