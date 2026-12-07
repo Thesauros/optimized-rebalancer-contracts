@@ -2,9 +2,10 @@
 
 Change: `crosschain-allocator-executor-mainnet-20261207`.
 
-**State on 2026-12-07 14:00 UTC.** Prepared and rehearsed on forks; the two transactions are not
-sent yet. The allocator holds `EXECUTOR_ROLE` on the Base and Arbitrum ChainAgent and Strategy,
-and on neither Ethereum contract.
+**State on 2026-12-07 14:05 UTC: done.** Both transactions were sent and mined at 13:56 and
+13:57 UTC (see "Execution on 2026-12-07"). The allocator holds `EXECUTOR_ROLE` on the ChainAgent
+and the Strategy of all three chains. The two transactions of the owner's authorization are
+sent; the tool has nothing left to send.
 
 ## In short
 
@@ -60,6 +61,37 @@ What the role opens, read from the contracts:
 - Strategy (a `Rebalancer`): `rebalance` between the providers on its list, and
   `setEntryProvider`, which accepts only a provider on that list.
 
+## Execution on 2026-12-07
+
+| Target | Transaction | Block, time | Nonce | Gas used | Fee |
+|---|---|---|---|---|---|
+| ChainAgent | `0x9dbd39d83b0eae3bd178f8f472ed69bb52dea25cfabf129bac236303ffa1b1e0` | 26578779, 13:56:35 UTC | 90 | 54 214 | 0.0000146 ETH at a base fee of 0.22 gwei |
+| Strategy | `0xe7a7882ac065c07ce4c5e4c994c08538638026d0510139cf8097c93ce326951b` | 26578782, 13:57:11 UTC | 91 | 54 302 | 0.0000145 ETH |
+
+Evidence: `grant-mainnet-20261207.json` (mode broadcast, runner commit `9b2b0c5`, clean tree, the
+same script hash as in the fork test). The dry run of 13:56:16 UTC passed every check; the run
+with `--broadcast` started at 13:56:26 and ended at 13:57:40 UTC, each transaction with three
+confirmations.
+
+Each transaction was read back with `cast`, apart from the tool's own checks: status 1, sender
+the governance account, recipient the target, input the calldata above; exactly one log, from
+the target, `RoleGranted` with the role, the allocator and the governance account as sender.
+Read at 13:58 UTC:
+
+- the allocator holds `EXECUTOR_ROLE` on both contracts;
+- the other roles are as before: `ADMIN_ROLE` with the governance account and with neither the
+  allocator nor the Timelock; `EXECUTOR_ROLE` still with the governance account too;
+  `GUARDIAN_ROLE` with the governance account on the agent and not with the allocator;
+- the governance account's nonce on Ethereum is 92 and its balance fell by the two fees,
+  29 100 264 527 260 wei, to 0.0055008 ETH; the allocator's nonce is still 0;
+- `ChainAgent.deallocate(0)` and `Strategy.rebalance([], [], [])` simulated from the allocator
+  revert `InvalidInput` and `InvalidCount`, where they reverted `Unauthorized` before.
+
+The ops relayer shares the governance account and counts nonces locally. If it sends on
+Ethereum, its first iteration there may fail once with "nonce has already been used" and
+complete on the next, as the keeper and nav do on Base after an outside transaction (the
+route-limit runbooks list those occurrences). Nothing was in flight when the grants were sent.
+
 ## Read before sending (2026-12-07, 10:40 and 13:52 UTC)
 
 - `EXECUTOR_ROLE()` reads the id above on the agent and the strategy of all three chains.
@@ -86,6 +118,9 @@ other holders. Base and Arbitrum carry this second executor and their governance
 
 ## Sending with the authorized tool
 
+Both grants are done; this section is the record of what was run. Run again, the tool skips
+both targets.
+
 ```bash
 D=changes/crosschain-allocator-executor-mainnet-20261207
 npm run grant:allocator-executor
@@ -106,6 +141,9 @@ If a run prints only `could not coalesce error`, see the route-limit runbook
 exist nothing was signed, and the same command can be run again.
 
 ## The owner sends instead
+
+Not needed any more: kept as the record of the alternative that was offered. Sent now, the two
+lines would be mined and change nothing, since `grantRole` does nothing for a role already held.
 
 ```bash
 SIGNER=(--ledger)
