@@ -235,8 +235,8 @@ tl execute 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F6067
   ops image runs. The run of 2026-12-06 10:00 UTC did exactly that: issues `governance.base` and
   `governance.arbitrum` without a target, no action, phase `unresolved`, and exit status 1, which
   systemd logs as a failed start of the unit. The run of 12:00 UTC did the same with the same two
-  checks; later runs are expected to list `governance.mainnet` too. Both containers kept their
-  creation time of 2026-12-02 21:17:52 UTC (read again at 13:09 UTC).
+  checks, and the run of 14:00 UTC with `governance.mainnet` as the third. Both containers kept
+  their creation time of 2026-12-02 21:17:52 UTC (read again at 14:00 UTC).
 - The ops keeper and nav services send four transactions an hour from the governance account on
   Base (`closeEpoch`, `clearRedeems`, `clearDeposits`, the Tick), within about 40 seconds. Send the
   Base transactions outside that minute. The cycle comes about a minute later every hour, and a
@@ -259,8 +259,9 @@ tl execute 0x540cAab5492014084502c1dB6F15644eedCa87ee 0x3BAf244cAB9a35F75e5F6067
   failed at 09:53:26, Tick 1162 was accepted at 09:54:41 with NAV 51 368.83 USDC, the keeper's
   three followed at 09:55:17 to 09:55:27). The second step's runbook has one more, of 12:32 UTC
   on 2026-12-05. The three Base executes of 13:04 to 13:07 UTC on 2026-12-06 (this step's
-  Base -> Ethereum and the second step's hub pair, nonces 5216 to 5218) call for the same once,
-  at the cycle due near 13:58 UTC, which had not run when this was written.
+  Base -> Ethereum and the second step's hub pair, nonces 5216 to 5218) brought the same once
+  more, at the cycle of 13:58 to 14:00 UTC (nav failed at 13:58:16, Tick 1166 was accepted at
+  13:59:32); the second step's runbook has the details.
 
 ## Execution on 2026-12-06
 

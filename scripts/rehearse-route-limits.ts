@@ -3,18 +3,28 @@
  * forks of Base, Arbitrum and Ethereum as the impersonated Timelock owner, then proves the result.
  * Local forks only: every transaction goes to a 127.0.0.1 anvil, no key exists anywhere.
  *
- *   CROSSCHAIN_PROFILE=stand npm run rehearse:route-limits -- [--out <evidence.json>]
+ *   CROSSCHAIN_PROFILE=stand npm run rehearse:route-limits -- --out <evidence.json> [--after <bundle dir>]
  *
  * Steps: start three anvil forks (ports ROUTE_LIMITS_ANVIL_PORTS, default 8620,8621,8622); record
  * the state; show that a full-size transfer is refused by the live limits; queue every call; show
  * that a call cannot run early, without the Timelock or from another sender; warp past the ETA;
  * execute the spokes, then the hub; check every postcondition, that nothing else changed, and that
  * a full-size transfer now passes the limits while one unit more does not.
+ *
+ * --after names the bundle of an earlier step whose operations the live Timelocks already hold
+ * (the 25 000 USDC step, when this plan is the 100 000 USDC one). The rehearsal then follows the
+ * real order: past every ETA it executes the earlier operations first, checks their limits, and
+ * only then executes this plan.
+ *
+ * When the target is above what the vault can hand its agent, the hub's full-size send cannot be
+ * funded the executor's way. The rehearsal then shows the limits with the balance the agent has
+ * (the send stops at InsufficientIdle, past both limit checks) and writes the balance on the fork
+ * so that the whole send, CCTP burn included, can simulate.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { AbiCoder, Contract, Interface, JsonRpcProvider, ZeroHash, getAddress, id as hashOf, keccak256, toQuantity } from 'ethers';
+import { AbiCoder, Contract, Interface, JsonRpcProvider, ZeroHash, getAddress, id as hashOf, keccak256, toBeHex, toQuantity, zeroPadValue } from 'ethers';
 import { fullNetworks, routeId, routeVersion, trustsPeer } from '../deploy/crosschain/registry';
 import { CHAINS, RPC_ENV, loadManifest, type ChainKey } from './prepare-c01-adapter-replacement';
 import { CHANGE, CONFIGURE_ROUTE, prepareRouteLimits, type LimitCall } from './prepare-route-limits';
@@ -35,6 +45,9 @@ const AGENT_ABI = [
   `function ${CONFIGURE_ROUTE}`,
 ];
 const VAULT_ABI = ['function pushToAgent(uint256)', 'function hasRole(bytes32,address) view returns(bool)'];
+const TIMELOCK_ABI = ['function queued(bytes32) view returns(bool)'];
+/** What the rehearsal reads from the bundle of an earlier step. */
+type EarlierCall = Pick<LimitCall, 'transactionId' | 'eta' | 'data' | 'execute' | 'route' | 'after' | 'description'>;
 const ACCOUNTANT_ABI = ['function latestAccepted() view returns(uint64 tickId,(uint64 referenceTime,uint64 committedAt,uint64 hubBlock,uint8 status,uint8 flags,uint128 rateBid,uint128 rateOffer,uint128 navBid,uint128 navOffer,bytes32 navHash) tick)',
   'function chainSendAllowed(uint64) view returns(bool)'];
 /** Custom errors a probe can meet, by selector. */
@@ -102,6 +115,31 @@ function bridgeOut(from: string, agent: string, route: string, amount: bigint, m
   return { from, to: agent, data: agentIface.encodeFunctionData('bridgeOut', [route, amount, minReceive, ZeroHash]) };
 }
 
+/**
+ * Fork only: sets an ERC-20 balance, with anvil_dealERC20 where the node has it and otherwise by
+ * writing Circle FiatToken's balance slot (the mapping at slot 9). The caller reads the balance back.
+ */
+async function writeBalance(l: Local, token: string, holder: string, amount: bigint) {
+  if (!l.url.startsWith('http://127.0.0.1:')) throw new Error('balances are written only on a local anvil fork');
+  try {
+    await l.rpc.send('anvil_dealERC20', [holder, token, toQuantity(amount)]);
+  } catch {
+    await l.rpc.send('anvil_setStorageAt', [token, keccak256(coder.encode(['address', 'uint256'], [holder, 9])), zeroPadValue(toBeHex(amount), 32)]);
+  }
+}
+
+export function parseArgs(argv: string[]) {
+  const got: Record<string, string> = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    if (!['--out', '--after'].includes(argv[i]) || !argv[i + 1] || argv[i + 1].startsWith('--') || got[argv[i]] !== undefined) {
+      throw new Error('usage: rehearse-route-limits.ts --out <evidence.json> [--after <bundle dir of an earlier step>]');
+    }
+    got[argv[i]] = argv[i + 1];
+  }
+  if (!got['--out']) throw new Error('--out <evidence.json> is required: the evidence belongs to one dated change under changes/');
+  return { out: path.resolve(got['--out']), after: got['--after'] ? path.resolve(got['--after']) : undefined };
+}
+
 /** Everything the limit change must leave as it was (apart from the three limit fields, listed separately). */
 async function agentState(l: Local) {
   const m = loadManifest(l.key);
@@ -139,10 +177,11 @@ async function agentState(l: Local) {
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  if (args.length && (args[0] !== '--out' || args.length !== 2)) throw new Error('usage: rehearse-route-limits.ts [--out <evidence.json>]');
-  if (!args[1]) throw new Error('--out <evidence.json> is required: the evidence belongs to one dated change under changes/');
-  const out = path.resolve(args[1]);
+  const args = parseArgs(process.argv.slice(2));
+  const out = args.out;
+  // operations of an earlier step that the live Timelocks already hold; they run before this plan's
+  const earlier = Object.fromEntries(CHAINS.map((k) => [k, args.after
+    ? (JSON.parse(fs.readFileSync(path.join(args.after, `${k}.json`), 'utf8')).calls as EarlierCall[]) : []])) as Record<ChainKey, EarlierCall[]>;
   const ports = (process.env.ROUTE_LIMITS_ANVIL_PORTS ?? '8620,8621,8622').split(',').map(Number);
   const reg = fullNetworks();
   const forks = {} as Record<ChainKey, Local>;
@@ -160,6 +199,18 @@ async function main() {
     const eta = draft.plans[hub].timelock.eta;
     check('all', 'one ETA for every chain', CHAINS.every((k) => draft.plans[k].timelock.eta === eta), String(eta));
     const ownerGas = draft.gas;
+    for (const k of CHAINS) {
+      if (!args.after) continue;
+      const timelock = new Contract(manifests[k].contracts.Timelock, TIMELOCK_ABI, forks[k].rpc);
+      check(k, 'earlier step: one operation for every route of this plan', earlier[k].length === draft.plans[k].calls.length &&
+        draft.plans[k].calls.every((c) => earlier[k].filter((p) => p.route.id === c.route.id).length === 1));
+      for (const p of earlier[k]) {
+        const mine = draft.plans[k].calls.find((c) => c.route.id === p.route.id);
+        check(k, `earlier step: the forked Timelock holds ${p.transactionId} (${p.route.src} -> ${p.route.dst})`, await timelock.queued(p.transactionId));
+        check(k, `earlier step: ${p.route.src} -> ${p.route.dst} is another operation with other limits`,
+          !!mine && mine.transactionId !== p.transactionId && mine.data !== p.data && JSON.stringify(mine.after) !== JSON.stringify(p.after));
+      }
+    }
     for (const k of CHAINS) await forks[k].rpc.send('anvil_setBalance', [manifests[k].deployer, toQuantity(10n ** 19n)]);
     const before = Object.fromEntries(await Promise.all(CHAINS.map(async (k) => [k, await agentState(forks[k])])));
 
@@ -205,15 +256,40 @@ async function main() {
       check(k, 'queueing changes no agent state', JSON.stringify(await agentState(forks[k])) === JSON.stringify(before[k]));
     }
 
+    // past this plan's ETA and the ETA of every earlier operation
+    const warpTo = Math.max(eta, ...CHAINS.flatMap((k) => earlier[k].map((p) => p.eta)));
     for (const k of CHAINS) {
       const now = (await forks[k].rpc.getBlock('latest'))!.timestamp;
-      await forks[k].rpc.send('evm_increaseTime', [eta - now + 1]);
+      await forks[k].rpc.send('evm_increaseTime', [warpTo - now + 1]);
       await forks[k].rpc.send('evm_mine', []);
     }
     const ready = await prepareRouteLimits(urls, { eta });
     statuses.push({ stage: 'past the ETA', status: ready.status, blockers: ready.blockers, warnings: ready.warnings });
     for (const k of CHAINS) check(k, 'past the ETA every call reads executable', ready.plans[k].calls.every((c) => c.queued && c.executable && !c.done));
     check(hub, 'hub calls report their return routes as not yet at the target', ready.plans[hub].calls.every((c) => c.returnRoute?.atTarget === false));
+
+    if (args.after) {
+      // the earlier step runs first, in its own order: spokes, then the hub
+      for (const k of [...spokes, hub]) {
+        for (const p of earlier[k]) await sendAs(forks[k], 'execute the earlier step', { ...p.execute, description: `execute ${p.description}` });
+      }
+      for (const k of CHAINS) {
+        const agent = new Contract(manifests[k].contracts.ChainAgent, AGENT_ABI, forks[k].rpc);
+        const timelock = new Contract(manifests[k].contracts.Timelock, TIMELOCK_ABI, forks[k].rpc);
+        for (const p of earlier[k]) {
+          const r = await agent.getRoute(p.route.id);
+          check(k, `earlier step executed: ${p.route.src} -> ${p.route.dst} reads its limits and the Timelock no longer holds it`,
+            r.enabled && Number(r.maxFeeBps) === p.after.maxFeeBps && r.maxPerTransfer.toString() === p.after.maxPerTransfer && r.capacity.toString() === p.after.capacity &&
+            r.refillPerSecond.toString() === p.after.refillPerSecond && !(await timelock.queued(p.transactionId)), `${r.maxPerTransfer} / ${r.capacity} / ${r.refillPerSecond}`);
+        }
+      }
+      const between = await prepareRouteLimits(urls, { eta });
+      statuses.push({ stage: 'earlier step executed', status: between.status, blockers: between.blockers, warnings: between.warnings });
+      for (const k of CHAINS) {
+        check(k, 'after the earlier step every call of this plan still reads queued, executable and not done', between.plans[k].calls.every((c) => c.queued && c.executable && !c.done));
+      }
+      check(hub, 'hub calls still report their return routes as not at this plan\'s target', between.plans[hub].calls.every((c) => c.returnRoute?.atTarget === false));
+    }
 
     // the documented order: spokes first, then the hub
     for (const k of spokes) for (const c of ready.plans[k].calls) await sendAs(forks[k], 'execute', { ...c.execute, description: `execute ${c.description}` });
@@ -257,13 +333,29 @@ async function main() {
     const full = BigInt(draft.plans[hub].calls[0].after.maxPerTransfer);
     const idle: bigint = await hubAgent.idle();
     let pushed = 0n;
+    let written = 0n;
     if (idle < full) {
       // give the hub agent the amount from the vault's free cash, the way the executor would
       const vault = new Contract(manifests[hub].contracts.EpochVault, VAULT_ABI, forks[hub].rpc);
       check(hub, 'the executor holds EXECUTOR_ROLE on the vault', await vault.hasRole(ROLES.EXECUTOR, manifests[hub].deployer));
-      pushed = full - idle;
-      await sendAs(forks[hub], 'functional', { from: manifests[hub].deployer, to: manifests[hub].contracts.EpochVault,
-        data: new Interface(VAULT_ABI).encodeFunctionData('pushToAgent', [pushed]), description: `pushToAgent ${pushed} units from the vault's free cash` });
+      const push = { from: manifests[hub].deployer, to: manifests[hub].contracts.EpochVault, data: new Interface(VAULT_ABI).encodeFunctionData('pushToAgent', [full - idle]) };
+      const pushable = await probe(forks[hub], push);
+      if (pushable === 'ok') {
+        pushed = full - idle;
+        await sendAs(forks[hub], 'functional', { ...push, description: `pushToAgent ${pushed} units from the vault's free cash` });
+      } else {
+        // the target is above what the vault can hand its agent: limits first, with the balance the agent has
+        check(hub, `the vault cannot fund a full-size transfer of ${full} units (pushToAgent of the missing ${full - idle} units does not simulate)`, true, pushable);
+        for (const c of draft.plans[hub].calls) {
+          const unfunded = await sendProbe(hub, c, 'after, unfunded', full);
+          check(hub, `after: ${c.route.src} -> ${c.route.dst} passes the limits for ${full} units before any funding (stops only at the idle balance)`,
+            unfunded === 'InsufficientIdle', unfunded);
+        }
+        await writeBalance(forks[hub], await hubAgent.asset(), manifests[hub].contracts.ChainAgent, full);
+        written = full;
+        const now: bigint = await hubAgent.idle();
+        check(hub, `fork only: the hub agent's balance is written to ${full} units so that the whole send can simulate`, now === full, String(now));
+      }
     }
     for (const k of CHAINS) {
       const agent = new Contract(manifests[k].contracts.ChainAgent, AGENT_ABI, forks[k].rpc);
@@ -290,6 +382,9 @@ async function main() {
       ownerGasOnTheForkedChains: { note: 'read before the forks set the owner balance to 10 ETH; the rehearsal does not prove the live balance is enough', ...ownerGas },
       hubProbeTime: { blockTime: hubTime, note: 'hub probes run as eth_call with block.timestamp just after the last accepted Tick; the warp makes that Tick stale and the hub then refuses every send' },
       functionalPush: { units: pushed.toString(), note: 'pushToAgent on the hub fork after the postcondition checks, so the full send can simulate' },
+      functionalBalanceWrite: { units: written.toString(), note: 'fork only, after the postcondition checks: the hub agent\'s asset balance set by the node, used when the vault cannot fund a full-size transfer' },
+      earlierStep: args.after ? { bundle: path.relative(ROOT, args.after), warpedTo: warpTo, operations: CHAINS.flatMap((k) => earlier[k].map((p) => ({ network: k,
+        route: `${p.route.src} -> ${p.route.dst}`, transactionId: p.transactionId, eta: p.eta, after: p.after }))) } : null,
       planStatuses: statuses,
       operations: CHAINS.flatMap((k) => draft.plans[k].calls.map((c) => ({ network: k, route: `${c.route.src} -> ${c.route.dst}`, transactionId: c.transactionId,
         target: c.target, signature: c.signature, args: c.args, before: c.before, after: c.after }))),
