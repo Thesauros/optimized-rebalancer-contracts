@@ -18,7 +18,8 @@ A queued operation cannot be edited, so four more operations were queued the sam
 executed first: run last, it would have lowered the limit back to 25 000 USDC, and the second
 step's sender refused to execute a route while this step's operation was queued. The second
 step's operations were executed at 13:05 to 13:07 UTC on 2026-12-06; its runbook has them, and
-what is left after both steps: the merge and the ops build.
+how the two things left after both steps ended on 2026-12-07: the merge into `main` and the
+monitor's switch to an ops image built from the new registry.
 
 ## In short
 
@@ -99,9 +100,10 @@ the Arbitrum evidence file, written a minute earlier, was not committed yet.
 2. Done on 2026-12-06 13:03 to 13:04 UTC: Ethereum -> Base, then Base -> Ethereum. A hub route
    raised before its return route lets capital reach a spoke faster than it can come back, so
    Base -> Ethereum waited for the Ethereum operation although its own ETA had passed at 09:30.
-3. Nothing of this step is left to send. What remains belongs to the second step and is the
-   owner's to decide (its runbook, "What is left"): merge its branch, which contains this one,
-   and ship an ops build made from its registry. No ops build was shipped between the steps.
+3. Nothing of this step is left to send. What remained belonged to the second step and was the
+   owner's to decide (its runbook, "What was left, and how it ended"): the merge, done on
+   2026-12-07, and an ops build made from its registry, in use for the monitor since
+   2026-12-07 07:30 UTC. No ops build was shipped between the steps.
 
 ## Sending with the authorized tool
 

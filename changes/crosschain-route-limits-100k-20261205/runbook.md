@@ -3,15 +3,14 @@
 Change: `crosschain-route-limits-100k-20261205`. It follows `crosschain-route-limits-20261204`
 (the first step, 25 000 USDC), whose runbook is `changes/crosschain-route-limits-20261204/runbook.md`.
 
-**State on 2026-12-06 14:05 UTC.** This change is executed, and the first step before it. Since
-13:06:59 UTC every route of the stand carries **100 000 USDC** per transfer, with a 100 000 USDC
-bucket refilled over a day. No Timelock holds an operation of either step: all eight ids read
-`queued` false. The sixteen transactions of the owner's two authorizations are all sent, and
-neither sender has anything left to send. The ops cycle that followed (Tick 1166, 13:59:32 UTC)
-ran as expected. What remains is the owner's to decide: the merge into `main` and the switch to
-the new ops image, which is built and proven but not in use (see "What is left"). Until that
-switch the monitor reads three checks critical, which is expected (see "What the monitor
-shows").
+**State on 2026-12-07 08:20 UTC: closed.** This change is executed, and the first step before
+it. Since 2026-12-06 13:06:59 UTC every route of the stand carries **100 000 USDC** per transfer,
+with a 100 000 USDC bucket refilled over a day. No Timelock holds an operation of either step.
+The sixteen transactions of the owner's two authorizations are all sent, and neither sender has
+anything left to send. Both branches are in `main` (pull requests 45 and 46). Since 2026-12-07
+07:30 UTC the monitor runs the image built from this registry and reads no critical check
+(see "Monitor switched on 2026-12-07"); `operators` stays on the previous image, by design. The
+allocator's own cap is left as it is, on the owner's word.
 
 ## In short
 
@@ -103,31 +102,33 @@ then this step's spokes at 13:05:16 and 13:05:35 and its hub pair at 13:06:51 an
 "Execution on 2026-12-06"). No ops build was shipped between the steps: an image built from
 either registry reads the other step's limits as a critical difference.
 
-## What is left
+## What was left, and how it ended
 
-Nothing is left to send. What remains is for the owner to decide or to do.
+After the last execute nothing was left to send, and three things waited for the owner. The
+owner answered all three on 2026-12-07.
 
-1. **Merge into `main`.** This branch holds both steps: the first step's branch is merged into it
-   (commit `96784b2`). On 2026-12-06 13:15 UTC it was no commit behind `main` (`ba66f9f`), so it
-   merges as a fast-forward. Until then `main` carries the registry of the 50-100 USD stand
-   (100 USDC per transfer, a 200 USDC bucket), and an ops image built from `main` reports the live
-   routes as a critical difference, as the running one does.
-2. **Ops image: built and proven, not switched.** The three `governance.<chain>` checks stay
-   critical until the monitor runs an image built from this registry. That image exists on the
-   server and was checked without touching the running stack (see "Ops image built on
-   2026-12-06"). The switch itself edits the live compose file and recreates a container, so it
-   waits for the owner: asked on 2026-12-06 at 10:02 UTC and again after the last execute, no
-   answer by 14:05 UTC. The running containers and the compose file are untouched.
-3. **The allocator's own cap**, on its own server (see "Open points").
+1. **Merge into `main`: done by the owner.** Pull request 45 brought in the first step's branch
+   and pull request 46 this one; `main` stood at `8f64593` on 2026-12-07 07:29 UTC. `main` now
+   carries the registry the live routes have.
+2. **Ops image: the monitor is switched.** The three `governance.<chain>` checks stayed critical
+   from the first execute (2026-12-06 09:38 UTC) until the monitor ran an image built from this
+   registry. That image was built and checked on 2026-12-06 without touching the running stack
+   (see "Ops image built on 2026-12-06") and put in use for `monitor` on 2026-12-07 at 07:30 UTC
+   (see "Monitor switched on 2026-12-07").
+3. **The allocator's own cap: not to be done.** The owner's answer on 2026-12-07. Nothing on the
+   allocator's server was read or changed (see "Open points").
 
 ## Ops image built on 2026-12-06
+
+"Running" in this section is the image both containers ran on 2026-12-06. Since 2026-12-07
+07:30 UTC `ops-monitor-1` runs the new one, and `ops-operators-1` still the other.
 
 | | Running | New |
 |---|---|---|
 | Tag | `thesauros/crosschain-ops:c278d98f1a05e30243c6ef21a6938626816f3631` | `thesauros/crosschain-ops:e0779c2eb28fdeba62320662256eca19c1bbb86c` |
 | Image id | `sha256:ad99d574f4aacd4846f006e82ea6a3cc1ed380120334470d5e477ce42c07717b` | `sha256:dbd3712bc76e42f01b7595bcc6360cd36b341d1038e23f814f3ff03e372c4052` |
 | Built | 2026-12-02 21:17 UTC | 2026-12-06 13:19 UTC, from a clean temporary checkout of `e0779c2`, removed afterwards |
-| Where | containers `ops-operators-1` and `ops-monitor-1`, created 2026-12-02 21:17:52 UTC | the local image store of this server only; no container uses it |
+| Where on 2026-12-06 | containers `ops-operators-1` and `ops-monitor-1`, created 2026-12-02 21:17:52 UTC | the local image store of this server only; no container used it |
 
 Built as `docs/crosschain-server.md`, "Upgrading", says
 (`export CROSSCHAIN_OPS_IMAGE=thesauros/crosschain-ops:$(git rev-parse HEAD)`, then
@@ -178,7 +179,8 @@ Checks of the new image, none of which reads a key or touches the running stack:
 The service preflight (`--profile tools run --rm preflight`) was not run: it loads `.env.keys`.
 It belongs to a switch of `operators`, not of `monitor`.
 
-The switch, when the owner says so. Only the monitor reads the route limits, and its environment
+The switch, as it was written down on 2026-12-06 for the owner's go-ahead and as it was run on
+2026-12-07. Only the monitor reads the route limits, and its environment
 has no keys (`env_file: [.env.server]`), so switching `monitor` alone clears the three checks and
 leaves the signing services as they are. From `/root/optimized-rebalancer-contracts`, whose
 working tree is otherwise not to be touched:
@@ -209,6 +211,58 @@ for the three governance checks. To go back,
 copy `$R/docker-compose.pre-route-limits.yml` over the compose file and run the same `up` line.
 For `operators` too, as on 2026-12-02: change the `preflight` and `operators` pins as well, run
 the service preflight first, and recreate `operators` between two hourly cycles.
+
+## Monitor switched on 2026-12-07
+
+**The go-ahead.** The owner was told on 2026-12-06 that the switch waits for their word (10:02
+UTC, after the last execute, and after the image was proven). On 2026-12-07 the agent listed the
+three open items once more, and the owner answered them by number: not to do the third, the
+second is merged, and under the first the Telegram alerts of that morning, pasted: the three
+governance checks every 30 minutes and the watchdog's two messages every two hours. The agent
+read that as the go-ahead for the first item and switched the monitor, and nothing else.
+
+**Read just before, 07:29 to 07:30 UTC.** `main` (`8f64593`) contains `e0779c2`, the commit the
+image was built from, and no path the image is built from differs between the two. The image id
+read as recorded above. The live compose file was byte for byte the one read on 2026-12-06
+(sha256 `0fbcb38d...2436`), its three pins on the old id. The monitor's pass of 07:27:56 read 62
+ok, 4 warnings, 3 critical. The hourly cycle was over (Tick 1183 accepted at 07:14:57, the
+keeper's three by 07:15:20), and the watchdog's next run was half an hour away.
+
+| Time (UTC) | Step | Result |
+|---|---|---|
+| 07:30:06 | the compose file copied to `/root/private-state/route-limits-ops-image-20261206/docker-compose.pre-route-limits.yml`, the monitor's status saved beside it | copy has the sha256 above |
+| 07:30:06 | the `sed` line of the block above | `diff`: one line, line 78, the `image:` of `monitor`; `docker compose ... config --quiet` exit 0 |
+| 07:30:13 | the `up ... --force-recreate monitor` line | `ops-monitor-1` recreated at 07:30:14 on `sha256:dbd3712b...` |
+| 07:34:39 | first pass of the new monitor | 69 checks: 65 ok, 4 warnings, none critical; `governance.base`, `governance.arbitrum` and `governance.mainnet` ok (78, 41 and 49 deployment checks pass); `tick.verify`: 5 Ticks re-derived identically, 45 pending; `/health` 200 |
+| 07:35:16 | Docker's health probe | healthy; the probes of 07:32:16, 07:33:16 and 07:34:16 had failed while the first pass ran |
+| 07:56:09 | a later pass | 65 ok, 4 warnings; 25 Ticks re-derived identically, 25 pending |
+| 08:00:05 | the watchdog's run | `phase: healthy`, no issue, no action, exit 0: its first clean run since the executes |
+| 08:12:17 | a later pass | 65 ok, 4 warnings; 40 Ticks re-derived identically, 10 pending |
+| 08:15:48 | the operators' hourly cycle, the first after the switch | Tick 1184 accepted (NAV 51 369.40 USDC), the keeper's three at 08:16:04 to 08:16:14, no failed iteration |
+
+**Not touched.** `ops-operators-1` keeps image `sha256:ad99d574...`, its creation time of
+2026-12-02 21:17:52 UTC and its healthy state, and logged nothing but its routine lines after
+the switch. The `preflight` and `operators` pins, the volume and the env files are as they were.
+No key was read.
+
+**The pins are mixed on purpose.** `monitor` runs the image of this registry, `preflight` and
+`operators` the one of `c278d98`. Only the monitor compares route limits with the registry, and
+the two images differ in nothing else that this stand runs (see the comparison above). The next
+full ops rollout brings them together; until then this is not a fault to correct.
+
+**Telegram.** A monitor process starts with no memory of earlier alerts. On its first pass it
+sends each check that is not ok once: the four warnings (the three stand-mode notes and
+`gas.deployer.arbitrum`). It sends no "resolved" for the three governance checks. The repeats
+every 30 minutes stop because no check is critical, and the watchdog is silent when its run is
+clean. The new monitor logged no failed send.
+
+**To go back.** From `/root/optimized-rebalancer-contracts`; the three governance checks then
+read critical again:
+
+```bash
+cp -p /root/private-state/route-limits-ops-image-20261206/docker-compose.pre-route-limits.yml ops/docker-compose.yml
+docker compose --env-file ops/.env.server -f ops/docker-compose.yml --profile stand up -d --no-deps --no-build --pull never --force-recreate monitor
+```
 
 ## Sending with the authorized tool
 
@@ -292,6 +346,11 @@ gone: `cast call <timelock> 'queued(bytes32)(bool)' <first-step id> --rpc-url <r
 `false`.
 
 ## What the monitor shows
+
+Since 2026-12-07 07:34 UTC, on the image built from this registry: 69 checks, none critical,
+four warnings (the three stand-mode notes and `gas.deployer.arbitrum`). The points below are the
+record of what it showed before that, from the queue transactions to the switch, on the image
+with the old registry.
 
 - From the queue to the execute: `timelock.base` reads `warn` with four queued operations,
   `timelock.arbitrum` and `timelock.mainnet` with two each. Expected.
@@ -461,7 +520,10 @@ owner impersonated, no key), in the order planned for 2026-12-06:
 - **The allocator has its own cap.** The allocator runs on another server (owner, 2026-12-05). Its
   config copy on this server (`/etc/xc-allocator.env`) caps every move at
   `CROSSCHAIN_STAND_MAX_MOVE_USD=100`; the value on the live server was not read. If it is 100
-  there too, moves stay at 100 USD whatever the contracts allow.
+  there too, moves stay at 100 USD whatever the contracts allow. Put to the owner as an open
+  item on 2026-12-06 and 2026-12-07; the answer of 2026-12-07 was not to do it, so it is left as
+  it is. On 2026-12-07 06:52 UTC the four routes still carried their bucket stamps of
+  2026-12-02: no transfer had used them since the limits were raised.
 - **HUB-1 is not live.** The larger the amount in flight, the more an overdue transfer matters, and
   the fix that defers exits while one is overdue is in `main` but not deployed (REPORT.md §5.2).
 - **The generator reads at the head block.** `snapshotLimits` in `scripts/prepare-route-limits.ts`
