@@ -2,7 +2,7 @@
 
 Change: `crosschain-allocator-executor-mainnet-20261207`.
 
-**State on 2026-12-07 14:05 UTC: done.** Both transactions were sent and mined at 13:56 and
+**State on 2026-12-07 13:59 UTC: done.** Both transactions were sent and mined at 13:56 and
 13:57 UTC (see "Execution on 2026-12-07"). The allocator holds `EXECUTOR_ROLE` on the ChainAgent
 and the Strategy of all three chains. The two transactions of the owner's authorization are
 sent; the tool has nothing left to send.
@@ -86,6 +86,10 @@ Read at 13:58 UTC:
   29 100 264 527 260 wei, to 0.0055008 ETH; the allocator's nonce is still 0;
 - `ChainAgent.deallocate(0)` and `Strategy.rebalance([], [], [])` simulated from the allocator
   revert `InvalidInput` and `InvalidCount`, where they reverted `Unauthorized` before.
+
+The monitor's pass of 13:58:27 UTC, the first after both grants (it shows the account's new
+balance), read 69 checks, none critical, the same four warnings as before; `governance.mainnet`
+reads "49 deployment checks pass".
 
 The ops relayer shares the governance account and counts nonces locally. If it sends on
 Ethereum, its first iteration there may fail once with "nonce has already been used" and
