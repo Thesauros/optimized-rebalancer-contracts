@@ -1,0 +1,146 @@
+{
+  "change": "crosschain-allocator-executor-mainnet",
+  "kind": "grantRole(EXECUTOR_ROLE, allocator) on the Ethereum mainnet ChainAgent and Strategy",
+  "mode": "fork-test",
+  "authorization": "Owner, 2026-12-07: EXECUTOR_ROLE for the allocator 0x9B77753b62d179e35C670E6179F577f4399D82FE on the Ethereum mainnet ChainAgent and Strategy, and the agent sends the two grantRole transactions with DEPLOYER_PRIVATE_KEY, a one-off exception to FIX-BRIEF 0.1",
+  "signer": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+  "account": "0x9B77753b62d179e35C670E6179F577f4399D82FE",
+  "role": "0xd8aa0f3194971a2a116679f7c2090f6939c8d4e01a2a8d7e41d55e5351469e63",
+  "startedAt": "2026-12-07T13:53:57.889Z",
+  "finishedAt": "2026-12-07T13:54:06.074Z",
+  "runner": {
+    "sourceCommit": "725e983f1731b74dd955e6d89421505d15919704",
+    "workingTreeDirty": true,
+    "scriptHash": "0x9507450c0c93aac69985c7011eb2e26d5f5f44f28efa2ff188d095fcc349f65c"
+  },
+  "peers": [
+    {
+      "network": "base",
+      "contract": "ChainAgent",
+      "address": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+      "accountHoldsRole": true
+    },
+    {
+      "network": "base",
+      "contract": "Strategy",
+      "address": "0x4cBb4042F79e150F99D3Da4d666e10fdB0711F33",
+      "accountHoldsRole": true
+    },
+    {
+      "network": "arbitrum",
+      "contract": "ChainAgent",
+      "address": "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+      "accountHoldsRole": true
+    },
+    {
+      "network": "arbitrum",
+      "contract": "Strategy",
+      "address": "0xD211BfFAB29e60c17a2B406B3FAf3d0E29282B71",
+      "accountHoldsRole": true
+    }
+  ],
+  "operations": [
+    {
+      "target": "ChainAgent",
+      "network": "mainnet",
+      "chainId": 1,
+      "to": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+      "data": "0x2f2ff15dd8aa0f3194971a2a116679f7c2090f6939c8d4e01a2a8d7e41d55e5351469e630000000000000000000000009b77753b62d179e35c670e6179f577f4399d82fe",
+      "accountIsContract": false,
+      "result": "GRANTED",
+      "rolesBefore": {
+        "adminSigner": true,
+        "adminAccount": false,
+        "adminTimelock": false,
+        "executorSigner": true,
+        "executorAccount": false,
+        "guardianSigner": true,
+        "guardianAccount": false
+      },
+      "probe": "ChainAgent.deallocate(0)",
+      "probeBefore": {
+        "revert": "0x82b42900"
+      },
+      "gasLimit": "70991",
+      "baseFeeGwei": "0.21564317",
+      "maxFeePerGasGwei": "1.323464755",
+      "maxPriorityFeePerGasGwei": "1.0",
+      "balanceWei": "5529923017932395",
+      "reserveWei": "93954086422205",
+      "expectedFeeWei": "66383842227360",
+      "nonce": 90,
+      "txHash": "0x41091b14d0693917c4f773a04706854a842912df54a67f156b0f3565cd3e39d8",
+      "sentAt": "2026-12-07T13:53:57.990Z",
+      "blockNumber": 26578766,
+      "blockHash": "0xbe2484da679f0b42b1bff631cb16ce61bbbfd0add0aa2a11244ea30d340b6fc6",
+      "blockTime": "2026-12-07T13:53:55.000Z",
+      "status": 1,
+      "gasUsed": "54214",
+      "effectiveGasPriceGwei": "1.21839508",
+      "feeWei": "66054070867120",
+      "rolesAfter": {
+        "adminSigner": true,
+        "adminAccount": false,
+        "adminTimelock": false,
+        "executorSigner": true,
+        "executorAccount": true,
+        "guardianSigner": true,
+        "guardianAccount": false
+      },
+      "probeAfter": {
+        "revert": "0xb4fa3fb3"
+      }
+    },
+    {
+      "target": "Strategy",
+      "network": "mainnet",
+      "chainId": 1,
+      "to": "0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b",
+      "data": "0x2f2ff15dd8aa0f3194971a2a116679f7c2090f6939c8d4e01a2a8d7e41d55e5351469e630000000000000000000000009b77753b62d179e35c670e6179f577f4399d82fe",
+      "accountIsContract": false,
+      "result": "GRANTED",
+      "rolesBefore": {
+        "adminSigner": true,
+        "adminAccount": false,
+        "adminTimelock": false,
+        "executorSigner": true,
+        "executorAccount": false,
+        "guardianSigner": false,
+        "guardianAccount": false
+      },
+      "probe": "Strategy.rebalance([], [], [])",
+      "probeBefore": {
+        "revert": "0x82b42900"
+      },
+      "gasLimit": "71108",
+      "baseFeeGwei": "0.21839508",
+      "maxFeePerGasGwei": "1.32759262",
+      "maxPriorityFeePerGasGwei": "1.0",
+      "balanceWei": "5463868947065275",
+      "reserveWei": "94402456022960",
+      "expectedFeeWei": "66643774085840",
+      "nonce": 91,
+      "txHash": "0xc3158b0ef68c605324ef5ab90d8c6db7ce43f3d96a20c63c2b0fe7440af2b603",
+      "sentAt": "2026-12-07T13:54:02.019Z",
+      "blockNumber": 26578767,
+      "blockHash": "0xbd54f29f151b7aafb271f9b06b031b6cace928a953ce5fe7cebe000bc81dc184",
+      "blockTime": "2026-12-07T13:54:00.000Z",
+      "status": 1,
+      "gasUsed": "54302",
+      "effectiveGasPriceGwei": "1.191145029",
+      "feeWei": "64681557364758",
+      "rolesAfter": {
+        "adminSigner": true,
+        "adminAccount": false,
+        "adminTimelock": false,
+        "executorSigner": true,
+        "executorAccount": true,
+        "guardianSigner": false,
+        "guardianAccount": false
+      },
+      "probeAfter": {
+        "revert": "0x3492aef6"
+      }
+    }
+  ]
+}
