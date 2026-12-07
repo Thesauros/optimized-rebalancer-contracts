@@ -100,10 +100,17 @@ export const PROFILE: Profile = (process.env.CROSSCHAIN_PROFILE as Profile) ?? '
 if (PROFILE !== 'stand' && PROFILE !== 'production') throw new Error(`unknown CROSSCHAIN_PROFILE ${PROFILE}`);
 
 const ROUTE_BY_PROFILE: Record<Profile, RouteLimits> = {
+  // Owner decision 2026-12-04 (change crosschain-route-limits-20261204): the stand holds about
+  // 51 400 USDC, so the routes sized for the 50-100 USD test (100 USDC per transfer, 200 USDC
+  // a day) no longer fit. One transfer may carry 25 000 USDC; the volume bucket holds one such
+  // transfer and refills over a day. The live routes carry these values only after each Timelock
+  // has executed the plan of scripts/prepare-route-limits.ts. Until then
+  // ops/src/checks/deployment.ts reports the difference as critical, so ship an ops build from
+  // this registry only after that execution.
   stand: {
-    maxPerTransfer: USDC(100),
-    capacity: USDC(200),
-    refillPerSecond: USDC(200) / 86_400n,
+    maxPerTransfer: USDC(25_000),
+    capacity: USDC(25_000),
+    refillPerSecond: USDC(25_000) / 86_400n,
     maxFeeBps: 10,
   },
   production: {

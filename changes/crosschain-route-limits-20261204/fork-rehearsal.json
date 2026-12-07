@@ -1,0 +1,1204 @@
+{
+  "change": "crosschain-route-limits",
+  "kind": "fork rehearsal (anvil forks, impersonated owner, no keys, nothing broadcast)",
+  "generatedAt": "2026-12-04T08:29:08.826Z",
+  "sourceCommit": "5d83364bda595c7751e61184f45b04482b2e3691",
+  "workingTreeDirty": false,
+  "forks": {
+    "base": {
+      "upstream": "anvil --fork-url $BASE_RPC_URL",
+      "forkBlock": 65912771,
+      "forkTimestamp": 1796372929
+    },
+    "arbitrum": {
+      "upstream": "anvil --fork-url $ARBITRUM_RPC_URL",
+      "forkBlock": 530047581,
+      "forkTimestamp": 1796372933
+    },
+    "mainnet": {
+      "upstream": "anvil --fork-url $ETHEREUM_RPC_URL",
+      "forkBlock": 26555595,
+      "forkTimestamp": 1796372927
+    }
+  },
+  "eta": 1796462933,
+  "etaIso": "2026-12-05T09:28:53.000Z",
+  "ownerGasOnTheForkedChains": {
+    "note": "read before the forks set the owner balance to 10 ETH; the rehearsal does not prove the live balance is enough",
+    "base": {
+      "owner": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "balanceWei": "476287613303010",
+      "gasPriceWei": "1004991004",
+      "queueGasEstimate": "119846",
+      "executeGasBound": "200000",
+      "estimatedCostWei": "321442352665384",
+      "note": "execution gas at the current gas price; an L2 adds its L1 data fee on top",
+      "sufficient": true
+    },
+    "arbitrum": {
+      "owner": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "balanceWei": "101623580973648",
+      "gasPriceWei": "1017500001",
+      "queueGasEstimate": "59929",
+      "executeGasBound": "100000",
+      "estimatedCostWei": "162727757659929",
+      "note": "execution gas at the current gas price; an L2 adds its L1 data fee on top",
+      "sufficient": false
+    },
+    "mainnet": {
+      "owner": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "balanceWei": "22504997319850",
+      "gasPriceWei": "1531294587",
+      "queueGasEstimate": "59929",
+      "executeGasBound": "100000",
+      "estimatedCostWei": "244898412004323",
+      "note": "execution gas at the current gas price; an L2 adds its L1 data fee on top",
+      "sufficient": false
+    }
+  },
+  "hubProbeTime": {
+    "blockTime": 1796371533,
+    "note": "hub probes run as eth_call with block.timestamp just after the last accepted Tick; the warp makes that Tick stale and the hub then refuses every send"
+  },
+  "functionalPush": {
+    "units": "22902000000",
+    "note": "pushToAgent on the hub fork after the postcondition checks, so the full send can simulate"
+  },
+  "planStatuses": [
+    {
+      "stage": "draft on the fresh forks",
+      "status": "UNSIGNED_READY_FOR_FORK_AND_HUMAN_REVIEW",
+      "blockers": [],
+      "warnings": [
+        "arbitrum: the owner holds 101623580973648 wei and the remaining queue and execute transactions need about 162727757659929 wei at the current gas price; top it up first",
+        "mainnet: the owner holds 22504997319850 wei and the remaining queue and execute transactions need about 244898412004323 wei at the current gas price; top it up first"
+      ]
+    },
+    {
+      "stage": "every call queued",
+      "status": "UNSIGNED_READY_FOR_FORK_AND_HUMAN_REVIEW",
+      "blockers": [],
+      "warnings": []
+    },
+    {
+      "stage": "past the ETA",
+      "status": "UNSIGNED_READY_FOR_FORK_AND_HUMAN_REVIEW",
+      "blockers": [],
+      "warnings": []
+    },
+    {
+      "stage": "spokes executed",
+      "status": "UNSIGNED_READY_FOR_FORK_AND_HUMAN_REVIEW",
+      "blockers": [],
+      "warnings": []
+    },
+    {
+      "stage": "every call executed",
+      "status": "APPLIED_NOTHING_TO_DO",
+      "blockers": [],
+      "warnings": []
+    }
+  ],
+  "operations": [
+    {
+      "network": "base",
+      "route": "base -> arbitrum",
+      "transactionId": "0x5113ee64e3976c0dc0fdb46fed653bb54d91cc9959edbd3e466005b71503c2ae",
+      "target": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+      "signature": "configureRoute(bytes32,bool,uint16,uint128,uint128,uint128)",
+      "args": [
+        "0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866",
+        "true",
+        "10",
+        "25000000000",
+        "25000000000",
+        "289351"
+      ],
+      "before": {
+        "maxFeeBps": 10,
+        "maxPerTransfer": "100000000",
+        "capacity": "200000000",
+        "refillPerSecond": "2314"
+      },
+      "after": {
+        "maxFeeBps": 10,
+        "maxPerTransfer": "25000000000",
+        "capacity": "25000000000",
+        "refillPerSecond": "289351"
+      }
+    },
+    {
+      "network": "base",
+      "route": "base -> mainnet",
+      "transactionId": "0x0171ed91ebcfc2a2e62eb8c7a8dc99de9c3c4d14c74e312e09092eb1373631cb",
+      "target": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+      "signature": "configureRoute(bytes32,bool,uint16,uint128,uint128,uint128)",
+      "args": [
+        "0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51",
+        "true",
+        "10",
+        "25000000000",
+        "25000000000",
+        "289351"
+      ],
+      "before": {
+        "maxFeeBps": 10,
+        "maxPerTransfer": "100000000",
+        "capacity": "200000000",
+        "refillPerSecond": "2314"
+      },
+      "after": {
+        "maxFeeBps": 10,
+        "maxPerTransfer": "25000000000",
+        "capacity": "25000000000",
+        "refillPerSecond": "289351"
+      }
+    },
+    {
+      "network": "arbitrum",
+      "route": "arbitrum -> base",
+      "transactionId": "0x02ffbe9da47e2ddab28d1c6f0ed462524714f7515a9adc1dfd689a6c3efe0583",
+      "target": "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+      "signature": "configureRoute(bytes32,bool,uint16,uint128,uint128,uint128)",
+      "args": [
+        "0x2dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc0",
+        "true",
+        "10",
+        "25000000000",
+        "25000000000",
+        "289351"
+      ],
+      "before": {
+        "maxFeeBps": 10,
+        "maxPerTransfer": "100000000",
+        "capacity": "200000000",
+        "refillPerSecond": "2314"
+      },
+      "after": {
+        "maxFeeBps": 10,
+        "maxPerTransfer": "25000000000",
+        "capacity": "25000000000",
+        "refillPerSecond": "289351"
+      }
+    },
+    {
+      "network": "mainnet",
+      "route": "mainnet -> base",
+      "transactionId": "0xbf92a80d130ad2a3ebbb571c5794b50dbd088073970643b523f4dc803def64e4",
+      "target": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+      "signature": "configureRoute(bytes32,bool,uint16,uint128,uint128,uint128)",
+      "args": [
+        "0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab",
+        "true",
+        "10",
+        "25000000000",
+        "25000000000",
+        "289351"
+      ],
+      "before": {
+        "maxFeeBps": 10,
+        "maxPerTransfer": "100000000",
+        "capacity": "200000000",
+        "refillPerSecond": "2314"
+      },
+      "after": {
+        "maxFeeBps": 10,
+        "maxPerTransfer": "25000000000",
+        "capacity": "25000000000",
+        "refillPerSecond": "289351"
+      }
+    }
+  ],
+  "executed": [
+    {
+      "chain": "base",
+      "step": "queue",
+      "description": "queue route base -> arbitrum v2 0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866: per transfer 100 -> 25000 USDC, bucket 200 -> 25000 USDC, refill 2314 -> 289351 units/s, fee cap 10 bps and enabled unchanged",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0x0ed4ceb75d61f347ad702fa256e697ccf468e210d87ef9208f098f97331ef339",
+      "gasUsed": "59929"
+    },
+    {
+      "chain": "base",
+      "step": "queue",
+      "description": "queue route base -> mainnet v2 0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51: per transfer 100 -> 25000 USDC, bucket 200 -> 25000 USDC, refill 2314 -> 289351 units/s, fee cap 10 bps and enabled unchanged",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0x3c9a9cacc2890769aed82c95341d5ea57fe7322746b28a768d337aeefe5638a7",
+      "gasUsed": "59917"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "queue",
+      "description": "queue route arbitrum -> base v2 0x2dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc0: per transfer 100 -> 25000 USDC, bucket 200 -> 25000 USDC, refill 2314 -> 289351 units/s, fee cap 10 bps and enabled unchanged",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "hash": "0x25340a77168c2f67dce19075c84d11ff9e983ad13e2a560daffd700823046650",
+      "gasUsed": "59929"
+    },
+    {
+      "chain": "mainnet",
+      "step": "queue",
+      "description": "queue route mainnet -> base v2 0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab: per transfer 100 -> 25000 USDC, bucket 200 -> 25000 USDC, refill 2314 -> 289351 units/s, fee cap 10 bps and enabled unchanged",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "hash": "0x0542fc95ee68200dc2c7073fe6e2c05f5697a525b52a8a9ca1347ff0f4e86f87",
+      "gasUsed": "59929"
+    },
+    {
+      "chain": "arbitrum",
+      "step": "execute",
+      "description": "execute route arbitrum -> base v2 0x2dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc0: per transfer 100 -> 25000 USDC, bucket 200 -> 25000 USDC, refill 2314 -> 289351 units/s, fee cap 10 bps and enabled unchanged",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "hash": "0x0f6426a1f8b6ed76156d1424132617ea17f070d9f269c6d99d55d21323796848",
+      "gasUsed": "65801"
+    },
+    {
+      "chain": "mainnet",
+      "step": "execute",
+      "description": "execute route mainnet -> base v2 0x9c181a9871ca0f703b7dc3c0b7cb44912056e7b087e4ffe63d464420fc07f9ab: per transfer 100 -> 25000 USDC, bucket 200 -> 25000 USDC, refill 2314 -> 289351 units/s, fee cap 10 bps and enabled unchanged",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "hash": "0xba9f896cd34963cd39005573b84e213cc9f65a19c114ea44a21d5c7746996919",
+      "gasUsed": "65801"
+    },
+    {
+      "chain": "base",
+      "step": "execute",
+      "description": "execute route base -> arbitrum v2 0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866: per transfer 100 -> 25000 USDC, bucket 200 -> 25000 USDC, refill 2314 -> 289351 units/s, fee cap 10 bps and enabled unchanged",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0x2d5395139c39900f1094007130756c57b826136ff4d300e5812e3c012a6da173",
+      "gasUsed": "65801"
+    },
+    {
+      "chain": "base",
+      "step": "execute",
+      "description": "execute route base -> mainnet v2 0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51: per transfer 100 -> 25000 USDC, bucket 200 -> 25000 USDC, refill 2314 -> 289351 units/s, fee cap 10 bps and enabled unchanged",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "hash": "0xfd9f765faf0b261a75ac568447bd9ace3931a1d09b62f72ddec11b7b98218286",
+      "gasUsed": "65789"
+    },
+    {
+      "chain": "base",
+      "step": "functional",
+      "description": "pushToAgent 22902000000 units from the vault's free cash",
+      "from": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+      "to": "0x33c4F5Efc49DCEa72bfA8Fe62e5Cb7B3226d7cB6",
+      "hash": "0x423a54ec17eeb1288819feda848407acbf420356f22e733b4cb357ca696b53c5",
+      "gasUsed": "172342"
+    }
+  ],
+  "probes": [
+    {
+      "chain": "base",
+      "route": "base -> arbitrum",
+      "stage": "before",
+      "amount": "25000000000",
+      "result": "LimitExceeded"
+    },
+    {
+      "chain": "base",
+      "route": "base -> mainnet",
+      "stage": "before",
+      "amount": "25000000000",
+      "result": "LimitExceeded"
+    },
+    {
+      "chain": "arbitrum",
+      "route": "arbitrum -> base",
+      "stage": "before",
+      "amount": "25000000000",
+      "result": "LimitExceeded"
+    },
+    {
+      "chain": "mainnet",
+      "route": "mainnet -> base",
+      "stage": "before",
+      "amount": "25000000000",
+      "result": "LimitExceeded"
+    },
+    {
+      "chain": "base",
+      "route": "base -> arbitrum",
+      "stage": "after",
+      "amount": "25000000000",
+      "result": "ok"
+    },
+    {
+      "chain": "base",
+      "route": "base -> arbitrum",
+      "stage": "after",
+      "amount": "25000000001",
+      "result": "LimitExceeded"
+    },
+    {
+      "chain": "base",
+      "route": "base -> mainnet",
+      "stage": "after",
+      "amount": "25000000000",
+      "result": "ok"
+    },
+    {
+      "chain": "base",
+      "route": "base -> mainnet",
+      "stage": "after",
+      "amount": "25000000001",
+      "result": "LimitExceeded"
+    },
+    {
+      "chain": "arbitrum",
+      "route": "arbitrum -> base",
+      "stage": "after",
+      "amount": "25000000000",
+      "result": "InsufficientIdle"
+    },
+    {
+      "chain": "arbitrum",
+      "route": "arbitrum -> base",
+      "stage": "after",
+      "amount": "25000000001",
+      "result": "LimitExceeded"
+    },
+    {
+      "chain": "mainnet",
+      "route": "mainnet -> base",
+      "stage": "after",
+      "amount": "25000000000",
+      "result": "InsufficientIdle"
+    },
+    {
+      "chain": "mainnet",
+      "route": "mainnet -> base",
+      "stage": "after",
+      "amount": "25000000001",
+      "result": "LimitExceeded"
+    }
+  ],
+  "checks": [
+    {
+      "chain": "all",
+      "label": "the plan is signable",
+      "ok": true
+    },
+    {
+      "chain": "all",
+      "label": "one ETA for every chain",
+      "ok": true,
+      "detail": "1796462933"
+    },
+    {
+      "chain": "base",
+      "label": "the executor used by the probes holds EXECUTOR_ROLE on the agent",
+      "ok": true,
+      "detail": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D"
+    },
+    {
+      "chain": "base",
+      "label": "Timelock call uses the signature form: configureRoute(bytes32,bool,uint16,uint128,uint128,uint128)",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "before: base -> arbitrum refuses 25000000000 units with LimitExceeded",
+      "ok": true,
+      "detail": "LimitExceeded"
+    },
+    {
+      "chain": "base",
+      "label": "configureRoute sent by the owner without the Timelock reverts (arbitrum)",
+      "ok": true,
+      "detail": "Unauthorized"
+    },
+    {
+      "chain": "base",
+      "label": "queue from an address that is not the Timelock owner reverts (arbitrum)",
+      "ok": true,
+      "detail": "OwnableUnauthorizedAccount"
+    },
+    {
+      "chain": "base",
+      "label": "execute of an operation that is not queued reverts (arbitrum)",
+      "ok": true,
+      "detail": "Timelock__NotQueued"
+    },
+    {
+      "chain": "base",
+      "label": "Timelock call uses the signature form: configureRoute(bytes32,bool,uint16,uint128,uint128,uint128)",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "before: base -> mainnet refuses 25000000000 units with LimitExceeded",
+      "ok": true,
+      "detail": "LimitExceeded"
+    },
+    {
+      "chain": "base",
+      "label": "configureRoute sent by the owner without the Timelock reverts (mainnet)",
+      "ok": true,
+      "detail": "Unauthorized"
+    },
+    {
+      "chain": "base",
+      "label": "queue from an address that is not the Timelock owner reverts (mainnet)",
+      "ok": true,
+      "detail": "OwnableUnauthorizedAccount"
+    },
+    {
+      "chain": "base",
+      "label": "execute of an operation that is not queued reverts (mainnet)",
+      "ok": true,
+      "detail": "Timelock__NotQueued"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "the executor used by the probes holds EXECUTOR_ROLE on the agent",
+      "ok": true,
+      "detail": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "Timelock call uses the signature form: configureRoute(bytes32,bool,uint16,uint128,uint128,uint128)",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "before: arbitrum -> base refuses 25000000000 units with LimitExceeded",
+      "ok": true,
+      "detail": "LimitExceeded"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "configureRoute sent by the owner without the Timelock reverts (base)",
+      "ok": true,
+      "detail": "Unauthorized"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "queue from an address that is not the Timelock owner reverts (base)",
+      "ok": true,
+      "detail": "OwnableUnauthorizedAccount"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "execute of an operation that is not queued reverts (base)",
+      "ok": true,
+      "detail": "Timelock__NotQueued"
+    },
+    {
+      "chain": "mainnet",
+      "label": "the executor used by the probes holds EXECUTOR_ROLE on the agent",
+      "ok": true,
+      "detail": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D"
+    },
+    {
+      "chain": "mainnet",
+      "label": "Timelock call uses the signature form: configureRoute(bytes32,bool,uint16,uint128,uint128,uint128)",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "before: mainnet -> base refuses 25000000000 units with LimitExceeded",
+      "ok": true,
+      "detail": "LimitExceeded"
+    },
+    {
+      "chain": "mainnet",
+      "label": "configureRoute sent by the owner without the Timelock reverts (base)",
+      "ok": true,
+      "detail": "Unauthorized"
+    },
+    {
+      "chain": "mainnet",
+      "label": "queue from an address that is not the Timelock owner reverts (base)",
+      "ok": true,
+      "detail": "OwnableUnauthorizedAccount"
+    },
+    {
+      "chain": "mainnet",
+      "label": "execute of an operation that is not queued reverts (base)",
+      "ok": true,
+      "detail": "Timelock__NotQueued"
+    },
+    {
+      "chain": "base",
+      "label": "regenerating with the same ETA reproduces the operation ids",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "every call reads queued and not yet executable",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "execute before the ETA reverts (arbitrum)",
+      "ok": true,
+      "detail": "Timelock__StillLocked"
+    },
+    {
+      "chain": "base",
+      "label": "execute before the ETA reverts (mainnet)",
+      "ok": true,
+      "detail": "Timelock__StillLocked"
+    },
+    {
+      "chain": "base",
+      "label": "queueing changes no agent state",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "regenerating with the same ETA reproduces the operation ids",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "every call reads queued and not yet executable",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "execute before the ETA reverts (base)",
+      "ok": true,
+      "detail": "Timelock__StillLocked"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "queueing changes no agent state",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "regenerating with the same ETA reproduces the operation ids",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "every call reads queued and not yet executable",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "execute before the ETA reverts (base)",
+      "ok": true,
+      "detail": "Timelock__StillLocked"
+    },
+    {
+      "chain": "mainnet",
+      "label": "queueing changes no agent state",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "past the ETA every call reads executable",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "past the ETA every call reads executable",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "past the ETA every call reads executable",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "hub calls report their return routes as not yet at the target",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "spoke call reads done and no longer queued",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "spoke call reads done and no longer queued",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "hub calls now report their return routes at the target",
+      "ok": true
+    },
+    {
+      "chain": "all",
+      "label": "the plan reads applied",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "route base -> arbitrum: enabled, endpoints and fee cap unchanged, limits = registry",
+      "ok": true,
+      "detail": "25000000000 / 25000000000 / 289351"
+    },
+    {
+      "chain": "base",
+      "label": "route base -> arbitrum: the bucket reads full",
+      "ok": true,
+      "detail": "stored level 199000000, last used 1796246315"
+    },
+    {
+      "chain": "base",
+      "label": "route base -> mainnet: enabled, endpoints and fee cap unchanged, limits = registry",
+      "ok": true,
+      "detail": "25000000000 / 25000000000 / 289351"
+    },
+    {
+      "chain": "base",
+      "label": "route base -> mainnet: the bucket reads full",
+      "ok": true,
+      "detail": "stored level 199000000, last used 1796246322"
+    },
+    {
+      "chain": "base",
+      "label": "every other agent field unchanged (nonce, transfers, roles, strategy, vault, timelock, implementation, pauses, balances, peers, adapter, old routes, bucket level)",
+      "ok": true
+    },
+    {
+      "chain": "arbitrum",
+      "label": "route arbitrum -> base: enabled, endpoints and fee cap unchanged, limits = registry",
+      "ok": true,
+      "detail": "25000000000 / 25000000000 / 289351"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "route arbitrum -> base: the bucket reads full",
+      "ok": true,
+      "detail": "stored level 200000000, last used 1796245948"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "every other agent field unchanged (nonce, transfers, roles, strategy, vault, timelock, implementation, pauses, balances, peers, adapter, old routes, bucket level)",
+      "ok": true
+    },
+    {
+      "chain": "mainnet",
+      "label": "route mainnet -> base: enabled, endpoints and fee cap unchanged, limits = registry",
+      "ok": true,
+      "detail": "25000000000 / 25000000000 / 289351"
+    },
+    {
+      "chain": "mainnet",
+      "label": "route mainnet -> base: the bucket reads full",
+      "ok": true,
+      "detail": "stored level 200000000, last used 1796245979"
+    },
+    {
+      "chain": "mainnet",
+      "label": "every other agent field unchanged (nonce, transfers, roles, strategy, vault, timelock, implementation, pauses, balances, peers, adapter, old routes, bucket level)",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "the executor holds EXECUTOR_ROLE on the vault",
+      "ok": true
+    },
+    {
+      "chain": "base",
+      "label": "after: base -> arbitrum passes the limits for 25000000000 units (the whole send simulates, CCTP burn included)",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "chain": "base",
+      "label": "after: base -> arbitrum refuses 25000000001 units with LimitExceeded",
+      "ok": true,
+      "detail": "LimitExceeded"
+    },
+    {
+      "chain": "base",
+      "label": "after: base -> mainnet passes the limits for 25000000000 units (the whole send simulates, CCTP burn included)",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "chain": "base",
+      "label": "after: base -> mainnet refuses 25000000001 units with LimitExceeded",
+      "ok": true,
+      "detail": "LimitExceeded"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "after: arbitrum -> base passes the limits for 25000000000 units (stops only at the idle balance)",
+      "ok": true,
+      "detail": "InsufficientIdle"
+    },
+    {
+      "chain": "arbitrum",
+      "label": "after: arbitrum -> base refuses 25000000001 units with LimitExceeded",
+      "ok": true,
+      "detail": "LimitExceeded"
+    },
+    {
+      "chain": "mainnet",
+      "label": "after: mainnet -> base passes the limits for 25000000000 units (stops only at the idle balance)",
+      "ok": true,
+      "detail": "InsufficientIdle"
+    },
+    {
+      "chain": "mainnet",
+      "label": "after: mainnet -> base refuses 25000000001 units with LimitExceeded",
+      "ok": true,
+      "detail": "LimitExceeded"
+    },
+    {
+      "chain": "base",
+      "label": "the hub send simulated in full for both routes",
+      "ok": true
+    }
+  ],
+  "summary": {
+    "checks": 67,
+    "failed": []
+  },
+  "stateBefore": {
+    "base": {
+      "nonce": 3,
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "strategy": "0x4cBb4042F79e150F99D3Da4d666e10fdB0711F33",
+      "vault": "0x33c4F5Efc49DCEa72bfA8Fe62e5Cb7B3226d7cB6",
+      "timelock": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "implementation": "0x2DB50c1FB71fCCf3FfEEB1DbCF286C9B234395e2",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "2098000000",
+      "strategyShares": "6962078047",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "arbitrum:0x10DaB1A9BB794A53849D295fF08768345888Ddd9": true,
+        "mainnet:0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4": true
+      },
+      "routes": {
+        "arbitrum:v1": {
+          "adapter": "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+          "dstChainId": "42161",
+          "dstAgent": "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "196000000",
+          "updatedAt": "1790671175"
+        },
+        "arbitrum:v2": {
+          "adapter": "0x0b3c511505Cc83c315b8Cd951a5e3FfBF6ADcd96",
+          "dstChainId": "42161",
+          "dstAgent": "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "199000000",
+          "updatedAt": "1796246315"
+        },
+        "mainnet:v1": {
+          "adapter": "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+          "dstChainId": "1",
+          "dstAgent": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "200000000",
+          "updatedAt": "1796065475"
+        },
+        "mainnet:v2": {
+          "adapter": "0x0b3c511505Cc83c315b8Cd951a5e3FfBF6ADcd96",
+          "dstChainId": "1",
+          "dstAgent": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "199000000",
+          "updatedAt": "1796246322"
+        }
+      },
+      "sent": {
+        "0x548fd5758f8535d1c8375921b5813b201d68fc065f5e94d4a984266871a938d3": [
+          "0x3a21b0f9bf52a5f009060183ca1cb102c14d5045dca736657c2a8a46ac7b20bc",
+          "42161",
+          "1790671175",
+          "4000000",
+          "4000000",
+          "0"
+        ],
+        "0x5f1bab19cd08387bd96fa9f6eb13e70ba28614dffe0e7769a596d4537e7a1908": [
+          "0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866",
+          "42161",
+          "1796246315",
+          "1000000",
+          "1000000",
+          "0"
+        ],
+        "0x9b511386097af7507a7d1a2b546ee5482b2183b65d1cbdfdf1947dda435bef30": [
+          "0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51",
+          "1",
+          "1796246322",
+          "1000000",
+          "1000000",
+          "0"
+        ]
+      },
+      "adapterTrusted": true
+    },
+    "arbitrum": {
+      "nonce": 2,
+      "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "strategy": "0xD211BfFAB29e60c17a2B406B3FAf3d0E29282B71",
+      "vault": "0x0000000000000000000000000000000000000000",
+      "timelock": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "implementation": "0x95f8F4e77C97c42CAFD6740bf750188CeFA22674",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "0",
+      "strategyShares": "1992286",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "base:0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83": true,
+        "mainnet:0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4": false
+      },
+      "routes": {
+        "base:v1": {
+          "adapter": "0x12a6126507012368c8a4523437f7c3422CBFea0f",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "198992698",
+          "updatedAt": "1796061827"
+        },
+        "base:v2": {
+          "adapter": "0xDdE839B47BA90F596495A822F813ed0B56DF31c4",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "200000000",
+          "updatedAt": "1796245948"
+        }
+      },
+      "sent": {
+        "0x8ce6064a70e70bd9b81a034d781fed0ff525afa3959fbef9b6b7cfb80b4c2856": [
+          "0x08999361c91e2fe9faa91a1850b300df0ee688f248ac24e22d78ff53449ca4e3",
+          "8453",
+          "1790684311",
+          "2000000",
+          "2000000",
+          "0"
+        ],
+        "0x3c428ce0b5a2441b16a82d69014ea68bf1c4c36fdaa7b089baa71759426ca515": [
+          "0x08999361c91e2fe9faa91a1850b300df0ee688f248ac24e22d78ff53449ca4e3",
+          "8453",
+          "1796061827",
+          "1007302",
+          "1007302",
+          "0"
+        ]
+      },
+      "adapterTrusted": true
+    },
+    "mainnet": {
+      "nonce": 0,
+      "asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "strategy": "0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b",
+      "vault": "0x0000000000000000000000000000000000000000",
+      "timelock": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "implementation": "0xb7252601F1496580Cca22d9c7128342A09a68a0E",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "1000000",
+      "strategyShares": "0",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "base:0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83": true,
+        "arbitrum:0x10DaB1A9BB794A53849D295fF08768345888Ddd9": false
+      },
+      "routes": {
+        "base:v1": {
+          "adapter": "0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "200000000",
+          "updatedAt": "1795974647"
+        },
+        "base:v2": {
+          "adapter": "0x0B0e399020eD23e7e1C69B86eE617365865F5d85",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "200000000",
+          "updatedAt": "1796245979"
+        }
+      },
+      "sent": {},
+      "adapterTrusted": true
+    }
+  },
+  "stateAfter": {
+    "base": {
+      "nonce": 3,
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "strategy": "0x4cBb4042F79e150F99D3Da4d666e10fdB0711F33",
+      "vault": "0x33c4F5Efc49DCEa72bfA8Fe62e5Cb7B3226d7cB6",
+      "timelock": "0x540cAab5492014084502c1dB6F15644eedCa87ee",
+      "implementation": "0x2DB50c1FB71fCCf3FfEEB1DbCF286C9B234395e2",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "2098000000",
+      "strategyShares": "6962078047",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "arbitrum:0x10DaB1A9BB794A53849D295fF08768345888Ddd9": true,
+        "mainnet:0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4": true
+      },
+      "routes": {
+        "arbitrum:v1": {
+          "adapter": "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+          "dstChainId": "42161",
+          "dstAgent": "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "196000000",
+          "updatedAt": "1790671175"
+        },
+        "arbitrum:v2": {
+          "adapter": "0x0b3c511505Cc83c315b8Cd951a5e3FfBF6ADcd96",
+          "dstChainId": "42161",
+          "dstAgent": "0x10DaB1A9BB794A53849D295fF08768345888Ddd9",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "25000000000",
+          "capacity": "25000000000",
+          "refillPerSecond": "289351",
+          "level": "199000000",
+          "updatedAt": "1796246315"
+        },
+        "mainnet:v1": {
+          "adapter": "0x26f9955157CeE02A39B61739abe7A520aB9868ea",
+          "dstChainId": "1",
+          "dstAgent": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "200000000",
+          "updatedAt": "1796065475"
+        },
+        "mainnet:v2": {
+          "adapter": "0x0b3c511505Cc83c315b8Cd951a5e3FfBF6ADcd96",
+          "dstChainId": "1",
+          "dstAgent": "0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "25000000000",
+          "capacity": "25000000000",
+          "refillPerSecond": "289351",
+          "level": "199000000",
+          "updatedAt": "1796246322"
+        }
+      },
+      "sent": {
+        "0x548fd5758f8535d1c8375921b5813b201d68fc065f5e94d4a984266871a938d3": [
+          "0x3a21b0f9bf52a5f009060183ca1cb102c14d5045dca736657c2a8a46ac7b20bc",
+          "42161",
+          "1790671175",
+          "4000000",
+          "4000000",
+          "0"
+        ],
+        "0x5f1bab19cd08387bd96fa9f6eb13e70ba28614dffe0e7769a596d4537e7a1908": [
+          "0x143a52c9788813f07be4f456f710ed973d2f5ba17c3b04db84dcb22995514866",
+          "42161",
+          "1796246315",
+          "1000000",
+          "1000000",
+          "0"
+        ],
+        "0x9b511386097af7507a7d1a2b546ee5482b2183b65d1cbdfdf1947dda435bef30": [
+          "0xbbe60cde613646e3f796335d009912739dce6d174b1da48915f65ea238312e51",
+          "1",
+          "1796246322",
+          "1000000",
+          "1000000",
+          "0"
+        ]
+      },
+      "adapterTrusted": true
+    },
+    "arbitrum": {
+      "nonce": 2,
+      "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "strategy": "0xD211BfFAB29e60c17a2B406B3FAf3d0E29282B71",
+      "vault": "0x0000000000000000000000000000000000000000",
+      "timelock": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "implementation": "0x95f8F4e77C97c42CAFD6740bf750188CeFA22674",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "0",
+      "strategyShares": "1992286",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "base:0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83": true,
+        "mainnet:0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4": false
+      },
+      "routes": {
+        "base:v1": {
+          "adapter": "0x12a6126507012368c8a4523437f7c3422CBFea0f",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "198992698",
+          "updatedAt": "1796061827"
+        },
+        "base:v2": {
+          "adapter": "0xDdE839B47BA90F596495A822F813ed0B56DF31c4",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "25000000000",
+          "capacity": "25000000000",
+          "refillPerSecond": "289351",
+          "level": "200000000",
+          "updatedAt": "1796245948"
+        }
+      },
+      "sent": {
+        "0x8ce6064a70e70bd9b81a034d781fed0ff525afa3959fbef9b6b7cfb80b4c2856": [
+          "0x08999361c91e2fe9faa91a1850b300df0ee688f248ac24e22d78ff53449ca4e3",
+          "8453",
+          "1790684311",
+          "2000000",
+          "2000000",
+          "0"
+        ],
+        "0x3c428ce0b5a2441b16a82d69014ea68bf1c4c36fdaa7b089baa71759426ca515": [
+          "0x08999361c91e2fe9faa91a1850b300df0ee688f248ac24e22d78ff53449ca4e3",
+          "8453",
+          "1796061827",
+          "1007302",
+          "1007302",
+          "0"
+        ]
+      },
+      "adapterTrusted": true
+    },
+    "mainnet": {
+      "nonce": 0,
+      "asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "strategy": "0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b",
+      "vault": "0x0000000000000000000000000000000000000000",
+      "timelock": "0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc",
+      "implementation": "0xb7252601F1496580Cca22d9c7128342A09a68a0E",
+      "paused": [
+        false,
+        false
+      ],
+      "idle": "1000000",
+      "strategyShares": "0",
+      "roles": {
+        "ADMIN": true,
+        "EXECUTOR": true,
+        "GUARDIAN": true
+      },
+      "peers": {
+        "base:0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83": true,
+        "arbitrum:0x10DaB1A9BB794A53849D295fF08768345888Ddd9": false
+      },
+      "routes": {
+        "base:v1": {
+          "adapter": "0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": false,
+          "maxPerTransfer": "100000000",
+          "capacity": "200000000",
+          "refillPerSecond": "2314",
+          "level": "200000000",
+          "updatedAt": "1795974647"
+        },
+        "base:v2": {
+          "adapter": "0x0B0e399020eD23e7e1C69B86eE617365865F5d85",
+          "dstChainId": "8453",
+          "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+          "maxFeeBps": 10,
+          "enabled": true,
+          "maxPerTransfer": "25000000000",
+          "capacity": "25000000000",
+          "refillPerSecond": "289351",
+          "level": "200000000",
+          "updatedAt": "1796245979"
+        }
+      },
+      "sent": {},
+      "adapterTrusted": true
+    }
+  }
+}

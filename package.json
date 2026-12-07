@@ -7,6 +7,9 @@
     "prepare:arbitrum-crosschain": "node --require ts-node/register/transpile-only scripts/prepare-arbitrum-crosschain-upgrade.ts",
     "prepare:c01-adapter-replacement": "node --require ts-node/register/transpile-only scripts/prepare-c01-adapter-replacement.ts",
     "rehearse:c01-adapter-replacement": "node --require ts-node/register/transpile-only scripts/rehearse-c01-adapter-replacement.ts",
+    "prepare:route-limits": "node --require ts-node/register/transpile-only scripts/prepare-route-limits.ts",
+    "rehearse:route-limits": "node --require ts-node/register/transpile-only scripts/rehearse-route-limits.ts",
+    "execute:route-limits": "node --require ts-node/register/transpile-only scripts/execute-route-limits.ts",
     "test:arbitrum-crosschain": "node scripts/test-arbitrum-crosschain-upgrade.cjs"
   },
   "devDependencies": {

@@ -1,0 +1,76 @@
+{
+  "change": "crosschain-route-limits",
+  "kind": "Timelock queue of the route-limit plan",
+  "mode": "broadcast",
+  "authorization": "Owner, 2026-12-04: 25 000 USDC per cross-chain transfer. Owner, 2026-12-05: the agent sends the four queue and the four execute transactions with DEPLOYER_PRIVATE_KEY, a one-off exception to FIX-BRIEF 0.1",
+  "signer": "0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D",
+  "startedAt": "2026-12-05T08:33:07.178Z",
+  "finishedAt": "2026-12-05T08:33:16.050Z",
+  "plan": {
+    "bundle": "deployments/plans/crosschain-route-limits-2026-12-05T08-28-57-356Z",
+    "generatedAt": "2026-12-05T08:28:57.356Z",
+    "sourceCommit": "86b9c7620a59f51ed8ff6078b790634193e2c2bf",
+    "workingTreeDirty": false
+  },
+  "runner": {
+    "sourceCommit": "898714e8e1ebf4ed208b2f8b01a6819b1491d018",
+    "workingTreeDirty": false,
+    "scriptHash": "0x127911a94efc45f667aab9e39b471b3bc418d2fc001495f77b9b61b27bac092e"
+  },
+  "operations": [
+    {
+      "route": "arbitrum-base",
+      "network": "arbitrum",
+      "chainId": 42161,
+      "step": "queue",
+      "transactionId": "0xb62ad11a8eeeafc80c0982720b71ab0d2b859a369a6cd4dd6ced57d6195f3397",
+      "eta": 1796549400,
+      "etaIso": "2026-12-06T09:30:00.000Z",
+      "to": "0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948",
+      "data": "0x4b9915a500000000000000000000000010dab1a9bb794a53849d295ff08768345888ddd9000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a00000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000006b152b18000000000000000000000000000000000000000000000000000000000000003b636f6e666967757265526f75746528627974657333322c626f6f6c2c75696e7431362c75696e743132382c75696e743132382c75696e7431323829000000000000000000000000000000000000000000000000000000000000000000000000c02dcc1dcc7e55819b608e2566486da07e448664e4263fe38e21c3d0687791fdc00000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000a00000000000000000000000000000000000000000000000000000005d21dba0000000000000000000000000000000000000000000000000000000005d21dba000000000000000000000000000000000000000000000000000000000000046a47",
+      "result": "QUEUED",
+      "queueMarginSeconds": 3414,
+      "gasLimit": "95841",
+      "baseFeeGwei": "0.02",
+      "maxFeePerGasGwei": "0.3",
+      "maxPriorityFeePerGasGwei": "0.0",
+      "balanceWei": "101623580973648",
+      "reserveWei": "28752300000000",
+      "expectedFeeWei": "1277880000000",
+      "nonce": 691,
+      "routeBefore": {
+        "adapter": "0xDdE839B47BA90F596495A822F813ed0B56DF31c4",
+        "dstChainId": "8453",
+        "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+        "maxFeeBps": 10,
+        "enabled": true,
+        "maxPerTransfer": "100000000",
+        "capacity": "200000000",
+        "refillPerSecond": "2314",
+        "level": "200000000",
+        "updatedAt": 1796245948
+      },
+      "txHash": "0x8c487046bc61181ecc7f00b53cf93f5913912dc43d7870ee8187f5f9cbb350eb",
+      "sentAt": "2026-12-05T08:33:07.827Z",
+      "blockNumber": 530387249,
+      "blockHash": "0x437951c3637f01c8f2ba2e061cf7490177352e129873ba7a598e6faa47ae08f2",
+      "blockTime": "2026-12-05T08:33:07.000Z",
+      "status": 1,
+      "gasUsed": "62550",
+      "effectiveGasPriceGwei": "0.020252",
+      "feeWei": "1266762600000",
+      "routeAfter": {
+        "adapter": "0xDdE839B47BA90F596495A822F813ed0B56DF31c4",
+        "dstChainId": "8453",
+        "dstAgent": "0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83",
+        "maxFeeBps": 10,
+        "enabled": true,
+        "maxPerTransfer": "100000000",
+        "capacity": "200000000",
+        "refillPerSecond": "2314",
+        "level": "200000000",
+        "updatedAt": 1796245948
+      }
+    }
+  ]
+}
