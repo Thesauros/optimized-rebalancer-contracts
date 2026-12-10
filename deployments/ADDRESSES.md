@@ -1,99 +1,120 @@
-# Deployed Contracts
+# Deployed contracts
 
-## Base
+The cross-chain vault as it runs in production: the Base hub and the Arbitrum and
+Ethereum spokes. Nothing else is deployed from this folder; the standalone vaults
+and every other network were removed from it on 2026-12-10 (see the last section).
 
-| Contract | Address |
+Checked on-chain, read-only, on 2026-12-10 at Base block 68705004, Arbitrum block
+532140264 and Ethereum block 26601917:
+
+- every contract below has the runtime codehash its `crosschain.json` records;
+- every proxy's ERC-1967 implementation slot holds the implementation listed;
+- each `ChainAgent` names its `Strategy` and `Timelock` as listed, trusts the
+  listed `CctpV2Adapter` and no longer trusts the adapter it replaced;
+- each `Strategy.getProviders()` returns exactly the providers listed for its chain.
+
+## Files
+
+| Path | Content |
 |---|---|
-| AaveV3Provider | `0xDDAA9700c0Da1020AE5dabC7AA0A0bb750DD317c` |
-| CompoundV3Provider | `0x7EbD3E69954f0Af98Adbfe80B8f28c0B82B3b74C` |
-| GauntletCoreMorphoProvider | `0x51B8BdCdA5E41893737C9C3A08f528C97fCc1b8b` |
-| ProviderManager | `0x633c0D91BBD2d3F3DEF62d784c7d2bfd46487b05` |
-| SteakhouseHighYieldMorphoProvider | `0x9c35b8a92Fc3a305712b9dD8a1C34310eA09C61c` |
-| SteakhousePrimeMorphoProvider | `0xDDf2C1f8EAf567c084dEE07658Ed3906029395b1` |
-| Timelock | `0xb2b1A0c173549A498859822f20Da68be1bEA593D` |
-| USDCRebalancerImplementation | `0xd4aC8Bcec0790ADDa563dB1B35c072B485fE2708` |
-| vault(USDCRebalancerProxy) | `0x3C7739173cca612B6394EE57131458185A5beC44` |
+| `<network>/crosschain.json` | Cross-chain contracts, codehashes, creation transactions and upgrade history. Read by `ops/`, `deploy/crosschain/`, `scripts/` and the tests. |
+| `<network>/<Name>Provider.json` | hardhat-deploy records of the Aave and Morpho V1 providers each `Strategy` reuses. `ops/test/registry.test.ts` checks `deploy/crosschain/registry.ts` against them. |
+| `<network>/solcInputs/` | Compiler input those records reference. |
 
-## Arbitrum
+USDC, CCTP, Compound Comet, Fluid fToken and Morpho Vault V2 addresses are third-party
+contracts; they are in `deploy/crosschain/registry.ts`.
 
-| Contract | Address |
-|---|---|
-| AaveV3Provider | `0xA34574Dae6284EDc7348C36A80242b92CFBd13A5` |
-| CompoundV3Provider | `0xD5209C39b3ca78a3eF952c311a29326e7f316E67` |
-| GauntletCoreMorphoProvider | `0xeB98d46937C537efF376361536D58d78c57c40d7` |
-| ProviderManager | `0x37C900930013D0f8766cCe006a867493B54fAa4c` |
-| SteakhouseHighYieldMorphoProvider | `0x6240402d3Cb33777D4E5E6B5791bC8518AEb8B99` |
-| SteakhousePrimeMorphoProvider | `0x0D9FD60E25b0C3b2416D46F7dd311b0ED6743484` |
-| Timelock | `0x694C38fb29fd14dECbBe11A15009aC7e728A686D` |
-| USDCRebalancerImplementation | `0xEd3296117dAAa46FE4Cf94036bb42EE86100F8c7` |
-| vault(USDCRebalancerProxy) | `0x4E5c0A4C11d713002D74bA43a458efc31bc76378` |
+## Governance
 
-## Plasma
+The deployment runs the `stand` profile: one EOA,
+`0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D`, deployed every contract and owns every
+`ProxyAdmin` listed below (read on-chain on 2026-12-10), so proxy upgrades are not
+behind the `Timelock`. Leaving the profile is `deploy/crosschain/06-rotate-governance.ts`.
 
-| Contract | Address |
-|---|---|
-| AaveV3Provider | `0x27a1c09eb8D7536A76010c14deA14e3fD5C828B5` |
-| ProviderManager | `0x40F1fBf6a92155a6D321c09936234BFEb9Ec4760` |
-| Timelock | `0xE1Cfb1BDb3901dcEe9F21146c1F299c775d9B65C` |
-| USDCRebalancerImplementation | `0x4382190FDbf4befA016Ea412f34eb54593312aD5` |
-| vault(USDCRebalancerProxy) | `0x2Ed9B7fB6Bbe0920145B2a79c18C3f7cFCAE3C99` |
+## Base (hub, chain ID 8453)
 
-## Monad
+| Contract | Address | Role |
+|---|---|---|
+| EpochVault | [`0x33c4F5Efc49DCEa72bfA8Fe62e5Cb7B3226d7cB6`](https://basescan.org/address/0x33c4F5Efc49DCEa72bfA8Fe62e5Cb7B3226d7cB6) | proxy; the vault users deposit into and redeem from |
+| EpochVaultImplementation | [`0x8E5D91AF547D78Bc9A1036b41e255d129013539d`](https://basescan.org/address/0x8E5D91AF547D78Bc9A1036b41e255d129013539d) | implementation behind `EpochVault` |
+| EpochVaultLogic | [`0xC7927d00ae87C95eA6f4b4046B9019a7174a6c0e`](https://basescan.org/address/0xC7927d00ae87C95eA6f4b4046B9019a7174a6c0e) | external library linked into the `EpochVault` implementation |
+| TickAccountant | [`0xB45819B6844708915c5d7936A847186A6a078b27`](https://basescan.org/address/0xB45819B6844708915c5d7936A847186A6a078b27) | proxy; books the cross-chain NAV |
+| TickAccountantImplementation | [`0x94d45d301aa89d426F5CF9c6cf5F773DCFFC2c5B`](https://basescan.org/address/0x94d45d301aa89d426F5CF9c6cf5F773DCFFC2c5B) | implementation behind `TickAccountant` |
+| Strategy | [`0x4cBb4042F79e150F99D3Da4d666e10fdB0711F33`](https://basescan.org/address/0x4cBb4042F79e150F99D3Da4d666e10fdB0711F33) | proxy; this chain's `Rebalancer` strategy |
+| StrategyImplementation | [`0x6909E3654B060f8D1507F4fE8c71B604cA79eb2D`](https://basescan.org/address/0x6909E3654B060f8D1507F4fE8c71B604cA79eb2D) | implementation behind `Strategy` |
+| ChainAgent | [`0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83`](https://basescan.org/address/0x3BAf244cAB9a35F75e5F606704Ad7A9D09C16B83) | proxy; sends and receives bridged USDC |
+| ChainAgentImplementation | [`0x2DB50c1FB71fCCf3FfEEB1DbCF286C9B234395e2`](https://basescan.org/address/0x2DB50c1FB71fCCf3FfEEB1DbCF286C9B234395e2) | implementation behind `ChainAgent` |
+| CctpV2Adapter | [`0x0b3c511505Cc83c315b8Cd951a5e3FfBF6ADcd96`](https://basescan.org/address/0x0b3c511505Cc83c315b8Cd951a5e3FfBF6ADcd96) | the one bridge adapter the `ChainAgent` trusts |
+| Timelock | [`0x540cAab5492014084502c1dB6F15644eedCa87ee`](https://basescan.org/address/0x540cAab5492014084502c1dB6F15644eedCa87ee) | governance Timelock (`ChainAgent.getTimelock()`) |
+| VaultFactory | [`0x29372842607fbff5E7Eee16baD228C11531871c1`](https://basescan.org/address/0x29372842607fbff5E7Eee16baD228C11531871c1) | created the `Strategy` proxy |
+| ProviderManager | [`0xa84AE9d580B0A8a293Bf7B9d4B8eb8c6Ec358940`](https://basescan.org/address/0xa84AE9d580B0A8a293Bf7B9d4B8eb8c6Ec358940) | gives `CompoundV3Provider` its Comet |
+| CompoundV3Provider | [`0xa408A565a34B72FD6091f24b7ad4A15dCd29038a`](https://basescan.org/address/0xa408A565a34B72FD6091f24b7ad4A15dCd29038a) | Strategy provider, Compound V3 |
+| FluidProvider | [`0x7ca72c28Aec15c359cC1e9cFc3021519D02E1304`](https://basescan.org/address/0x7ca72c28Aec15c359cC1e9cFc3021519D02E1304) | Strategy provider, Fluid |
+| GauntletPrimeV2MorphoProvider | [`0x23bbE424F1B621229c6A237F93D4234B646cf6e7`](https://basescan.org/address/0x23bbE424F1B621229c6A237F93D4234B646cf6e7) | Strategy provider, Morpho Vault V2 |
+| AaveV3Provider | [`0xDDAA9700c0Da1020AE5dabC7AA0A0bb750DD317c`](https://basescan.org/address/0xDDAA9700c0Da1020AE5dabC7AA0A0bb750DD317c) | Strategy provider, reused from the standalone vault |
+| GauntletCoreMorphoProvider | [`0x51B8BdCdA5E41893737C9C3A08f528C97fCc1b8b`](https://basescan.org/address/0x51B8BdCdA5E41893737C9C3A08f528C97fCc1b8b) | Strategy provider, reused from the standalone vault |
+| SteakhouseHighYieldMorphoProvider | [`0x9c35b8a92Fc3a305712b9dD8a1C34310eA09C61c`](https://basescan.org/address/0x9c35b8a92Fc3a305712b9dD8a1C34310eA09C61c) | Strategy provider, reused from the standalone vault |
+| SteakhousePrimeMorphoProvider | [`0xDDf2C1f8EAf567c084dEE07658Ed3906029395b1`](https://basescan.org/address/0xDDf2C1f8EAf567c084dEE07658Ed3906029395b1) | Strategy provider, reused from the standalone vault |
+| ProxyAdmin of Strategy | [`0xDb00Ea4B591aA220bf97e16D4c965196EC223e0e`](https://basescan.org/address/0xDb00Ea4B591aA220bf97e16D4c965196EC223e0e) | upgrades `Strategy` |
+| ProxyAdmin of ChainAgent | [`0xCA29C9C3b65848C3444F2f1F0D7FC9129C7719Bb`](https://basescan.org/address/0xCA29C9C3b65848C3444F2f1F0D7FC9129C7719Bb) | upgrades `ChainAgent` |
+| ProxyAdmin of TickAccountant | [`0x118982ee9B8A461961b7ee9ED9eC17d2386Be02f`](https://basescan.org/address/0x118982ee9B8A461961b7ee9ED9eC17d2386Be02f) | upgrades `TickAccountant` |
+| ProxyAdmin of EpochVault | [`0x068F9cf18AEd8687AA1b75069F5ED18735fe7452`](https://basescan.org/address/0x068F9cf18AEd8687AA1b75069F5ED18735fe7452) | upgrades `EpochVault` |
 
-| Contract | Address |
-|---|---|
-| AaveV3Provider | `0xAeEcf7F780e88B155df330434Ef29b2B077024e0` |
-| ProviderManager | `0x0c5cEd804488E4AbdE6B809164e72cc0F91896b5` |
-| Timelock | `0x30dC35B78a401Fd0227C229ADF6d0F5097358EF9` |
-| USDCRebalancerImplementation | `0x44eC9D49196749Cf647339350d381302af4a3d60` |
-| vault(USDCRebalancerProxy) | `0x40F1fBf6a92155a6D321c09936234BFEb9Ec4760` |
+## Arbitrum One (spoke, chain ID 42161)
 
-## Ethereum cross-chain spoke
+| Contract | Address | Role |
+|---|---|---|
+| Strategy | [`0xD211BfFAB29e60c17a2B406B3FAf3d0E29282B71`](https://arbiscan.io/address/0xD211BfFAB29e60c17a2B406B3FAf3d0E29282B71) | proxy; this chain's `Rebalancer` strategy |
+| StrategyImplementation | [`0x84163d2d9CFfe0e53078C3Cd02ee3db1975117d5`](https://arbiscan.io/address/0x84163d2d9CFfe0e53078C3Cd02ee3db1975117d5) | implementation behind `Strategy` |
+| ChainAgent | [`0x10DaB1A9BB794A53849D295fF08768345888Ddd9`](https://arbiscan.io/address/0x10DaB1A9BB794A53849D295fF08768345888Ddd9) | proxy; sends and receives bridged USDC |
+| ChainAgentImplementation | [`0x95f8F4e77C97c42CAFD6740bf750188CeFA22674`](https://arbiscan.io/address/0x95f8F4e77C97c42CAFD6740bf750188CeFA22674) | implementation behind `ChainAgent` |
+| CctpV2Adapter | [`0xDdE839B47BA90F596495A822F813ed0B56DF31c4`](https://arbiscan.io/address/0xDdE839B47BA90F596495A822F813ed0B56DF31c4) | the one bridge adapter the `ChainAgent` trusts |
+| Timelock | [`0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948`](https://arbiscan.io/address/0x5383077e9BD3D476ab52d257f552Caa6C8Ebb948) | governance Timelock (`ChainAgent.getTimelock()`) |
+| VaultFactory | [`0x4325A7DdE71150CE10960c0b05e805a0040901f8`](https://arbiscan.io/address/0x4325A7DdE71150CE10960c0b05e805a0040901f8) | created the `Strategy` proxy |
+| ProviderManager | [`0x0b47A0d3CD25C84D7E6b40030e9B05EC15C1B418`](https://arbiscan.io/address/0x0b47A0d3CD25C84D7E6b40030e9B05EC15C1B418) | gives `CompoundV3Provider` its Comet |
+| CompoundV3Provider | [`0x9eE0a4d3d9f4172FEB7E518EBbd73AF9a5E16664`](https://arbiscan.io/address/0x9eE0a4d3d9f4172FEB7E518EBbd73AF9a5E16664) | Strategy provider, Compound V3 |
+| AaveV3Provider | [`0xA34574Dae6284EDc7348C36A80242b92CFBd13A5`](https://arbiscan.io/address/0xA34574Dae6284EDc7348C36A80242b92CFBd13A5) | Strategy provider, reused from the standalone vault |
+| GauntletCoreMorphoProvider | [`0xeB98d46937C537efF376361536D58d78c57c40d7`](https://arbiscan.io/address/0xeB98d46937C537efF376361536D58d78c57c40d7) | Strategy provider, reused from the standalone vault |
+| SteakhouseHighYieldMorphoProvider | [`0x6240402d3Cb33777D4E5E6B5791bC8518AEb8B99`](https://arbiscan.io/address/0x6240402d3Cb33777D4E5E6B5791bC8518AEb8B99) | Strategy provider, reused from the standalone vault |
+| SteakhousePrimeMorphoProvider | [`0x0D9FD60E25b0C3b2416D46F7dd311b0ED6743484`](https://arbiscan.io/address/0x0D9FD60E25b0C3b2416D46F7dd311b0ED6743484) | Strategy provider, reused from the standalone vault |
+| ProxyAdmin of Strategy | [`0x1565857f8bfF76F1452e32d479D174b55DFc2bBe`](https://arbiscan.io/address/0x1565857f8bfF76F1452e32d479D174b55DFc2bBe) | upgrades `Strategy` |
+| ProxyAdmin of ChainAgent | [`0x7703Fe691a568E3525980BB4Df94193BD6Ff624d`](https://arbiscan.io/address/0x7703Fe691a568E3525980BB4Df94193BD6Ff624d) | upgrades `ChainAgent` |
 
-The stand uses Ethereum mainnet (chain ID 1) as a spoke. Deposits and redemptions go through the Base EpochVault. CCTP connects the Ethereum and Base agents in both directions.
+## Ethereum (spoke, chain ID 1)
 
-| Contract | Ethereum mainnet address |
-|---|---|
-| ChainAgent proxy | [`0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4`](https://etherscan.io/address/0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4) |
-| CCTP V2 adapter | [`0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4`](https://etherscan.io/address/0x658E4caD1DF8B47676D423Ff0a5cBb4D25e6b8D4) |
-| Strategy proxy | [`0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b`](https://etherscan.io/address/0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b) |
-| Timelock | [`0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc`](https://etherscan.io/address/0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc) |
+| Contract | Address | Role |
+|---|---|---|
+| Strategy | [`0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b`](https://etherscan.io/address/0x5Df36C0094B5b55dc01D34ee73C9EA26E923732b) | proxy; this chain's `Rebalancer` strategy |
+| StrategyImplementation | [`0x24949dE018d662CD690f87012500a47E142EC9dB`](https://etherscan.io/address/0x24949dE018d662CD690f87012500a47E142EC9dB) | implementation behind `Strategy` |
+| ChainAgent | [`0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4`](https://etherscan.io/address/0x0f273129689D44e7cB87995A8C64FBEb1CECdFB4) | proxy; sends and receives bridged USDC |
+| ChainAgentImplementation | [`0xb7252601F1496580Cca22d9c7128342A09a68a0E`](https://etherscan.io/address/0xb7252601F1496580Cca22d9c7128342A09a68a0E) | implementation behind `ChainAgent` |
+| CctpV2Adapter | [`0x0B0e399020eD23e7e1C69B86eE617365865F5d85`](https://etherscan.io/address/0x0B0e399020eD23e7e1C69B86eE617365865F5d85) | the one bridge adapter the `ChainAgent` trusts |
+| Timelock | [`0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc`](https://etherscan.io/address/0x7a5Ae7F0a2FE2F555b92C2e237381c04040F60Bc) | governance Timelock (`ChainAgent.getTimelock()`) |
+| VaultFactory | [`0xaFD923cc87EA625916BEa07743e5E73B75ABD91e`](https://etherscan.io/address/0xaFD923cc87EA625916BEa07743e5E73B75ABD91e) | created the `Strategy` proxy |
+| ProviderManager | [`0x2a8b5c1d089c224ddaBA3a1D7C00c2788642D80E`](https://etherscan.io/address/0x2a8b5c1d089c224ddaBA3a1D7C00c2788642D80E) | gives `CompoundV3Provider` its Comet |
+| CompoundV3Provider | [`0xE3c28C1Cd740c8CD530677337de0b7C082824711`](https://etherscan.io/address/0xE3c28C1Cd740c8CD530677337de0b7C082824711) | Strategy provider, Compound V3 |
+| FluidProvider | [`0x386b6872358981f199BF23f12c369dB26a5F2869`](https://etherscan.io/address/0x386b6872358981f199BF23f12c369dB26a5F2869) | Strategy provider, Fluid |
+| GauntletPrimeV2MorphoProvider | [`0xf5d2233f63eB5f0e599C1C927880DaDd1c20837e`](https://etherscan.io/address/0xf5d2233f63eB5f0e599C1C927880DaDd1c20837e) | Strategy provider, Morpho Vault V2 |
+| SteakhouseMorphoProvider | [`0x4C7e55689aCcC42562E113e04c3BDe1B2eb76622`](https://etherscan.io/address/0x4C7e55689aCcC42562E113e04c3BDe1B2eb76622) | Strategy provider, reused from the standalone vault |
+| GauntletPrimeMorphoProvider | [`0xBC64abbCa87289746f2B01C8ab02A78c9fC92B89`](https://etherscan.io/address/0xBC64abbCa87289746f2B01C8ab02A78c9fC92B89) | Strategy provider, reused from the standalone vault |
+| SmokehouseMorphoProvider | [`0x2fe36048F394A0732E8F28C43DbF351F0253C6E5`](https://etherscan.io/address/0x2fe36048F394A0732E8F28C43DbF351F0253C6E5) | Strategy provider, reused from the standalone vault |
+| AaveV3Provider | [`0x107DA8Bd8a6DBaB9823E316e10abCDaC4d4D6941`](https://etherscan.io/address/0x107DA8Bd8a6DBaB9823E316e10abCDaC4d4D6941) | Strategy provider, reused from the standalone vault |
+| ProxyAdmin of Strategy | [`0xA3636A4c1D3Ac6D8655b099FD727c1CD0dA2D535`](https://etherscan.io/address/0xA3636A4c1D3Ac6D8655b099FD727c1CD0dA2D535) | upgrades `Strategy` |
+| ProxyAdmin of ChainAgent | [`0xD8D8134dFE04D5864E6F39840851c3e0C4E095fC`](https://etherscan.io/address/0xD8D8134dFE04D5864E6F39840851c3e0C4E095fC) | upgrades `ChainAgent` |
 
-The [deployment manifest](mainnet/crosschain.json) lists the contracts, runtime hashes and creation transactions. The [activation record](../changes/ts-419-ethereum-crosschain-spoke/mainnet-activation.json) includes the Base and Arbitrum governance transactions and the first independently verified three-chain NAV observed during this release.
+## Removed on 2026-12-10
 
-## Ethereum standalone vault
+Still readable at commit `725e983`:
 
-Deployed 2026-09-21 from `dev` @ `b0066f1` (v0.9.3 plus the 25% performance fee
-cap). The proxy was created and initialized in a single transaction by
-`VaultFactory`, so there was never an uninitialized proxy on chain. Total cost
-13.26M gas / 0.005904 ETH. All eleven contracts are verified on Etherscan.
+- the standalone single-chain vaults (`USDCRebalancerProxy`, its implementation,
+  `Timelock`, `ProviderManager`, `CompoundV3Provider` and, on Ethereum, `VaultFactory`)
+  on Base, Arbitrum and Ethereum, and the whole `plasma/` and `monad/` folders. On
+  2026-12-10 each of the five vaults held about 1 USDC (`totalAssets` 1.008-1.016 USDC);
+- `plans/`: the executed plan bundles of the C-01 adapter replacement and the route
+  limits, which `changes/` cites by path, and the `gauntlet-v2-2026-10-25` draft for
+  the standalone vaults, never executed;
+- compiler inputs no remaining record references.
 
-| Contract | Address |
-|---|---|
-| AaveV3Provider | `0x107DA8Bd8a6DBaB9823E316e10abCDaC4d4D6941` |
-| CompoundV3Provider | `0x902F8Ba5872A15d84193A5DEbf8A74d90BEF08e7` |
-| GauntletPrimeMorphoProvider | `0xBC64abbCa87289746f2B01C8ab02A78c9fC92B89` |
-| ProviderManager | `0xDDce69b66E9DD56c506918Dd347f32A78002C7b6` |
-| ProxyAdmin | `0xc7A782F99b55B41AfcE64b562691e49C4A3c9e37` |
-| SmokehouseMorphoProvider | `0x2fe36048F394A0732E8F28C43DbF351F0253C6E5` |
-| SteakhouseMorphoProvider | `0x4C7e55689aCcC42562E113e04c3BDe1B2eb76622` |
-| Timelock | `0xB7d7e747b583bDE56f5277a6E4820Cfec7e0f587` |
-| USDCRebalancerImplementation | `0x048C31D6ED2e4f04ADadB4F61116Ae3971EC7547` |
-| VaultFactory | `0xb8637850cd66EC9E72058d7fEBb89e146a59b307` |
-| vault(USDCRebalancerProxy) | `0xc3156Da39EeEa9De80F1d74b497C0E4A7030Aae3` |
-
-`ProxyAdmin` has no `deployments/mainnet/*.json` record because `VaultFactory`
-creates it inside `deployAndInitialize`; read it from the ERC-1967 admin slot of
-the proxy. Its owner, the vault `ADMIN_ROLE`, the vault treasury, and the owner
-of both `Timelock` and `ProviderManager` are all the deployer EOA
-`0xafA9ed53c33bbD8DE300481ce150dB3D35738F9D` — a deliberate interim state, to be
-repointed once the partner's treasury address is available. Fees launched at 0/0
-against caps of 5% management and 25% performance.
-
-An earlier generation at `0x839E57080C18195D8D343a02c2f623b5916f7383` is still
-live on this chain under the identical `Thesauros USDC Vault` / `tUSDC` name and
-symbol, reporting 9.197858 USDC of total assets, of which 2.991022 tUSDC sit
-with addresses other than the deployer and the seed. Select Ethereum contracts
-by address, never by name or symbol.
-
-Addresses are stored per contract in `deployments/<network>/<Contract>.json` (field `address`, plus ABI and constructor `args`).
+The reused providers above are the standalone vaults' own provider contracts, so
+they stay. Monad is in `deploy/crosschain/registry.ts` as a spoke that is not
+deployed; its phase 1 has to restore `monad/AaveV3Provider.json` from that commit.

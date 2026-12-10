@@ -12,7 +12,9 @@
  *    Ethereum 0).
  *  - Aave/Morpho provider contracts: deployments/<network>/*.json (stateless,
  *    immutable configuration, reused as-is). ops/test/registry.test.ts checks
- *    every reused address against its deployment record.
+ *    every reused address of a deployed chain against its deployment record.
+ *    deployments/ keeps only live chains, so a chain not deployed yet (Monad)
+ *    has no record there; restore it from git history with phase 1.
  *  - Comet addresses: ProviderManager.getYieldToken on each chain.
  */
 
