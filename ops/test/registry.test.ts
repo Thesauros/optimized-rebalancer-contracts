@@ -10,7 +10,13 @@ const deployments = path.join(__dirname, '..', '..', 'deployments');
 
 test('every reused provider and the Compound Comet match their committed record', () => {
   for (const [key, net] of Object.entries(NETWORKS)) {
-    for (const { label, address } of net.strategy.reusedProviders) {
+    // deployments/ holds only what is live: a chain gets its folder with the cross-chain
+    // manifest, and from then on every provider its Strategy reuses must have a record
+    // there. A registry entry with no manifest is not deployed yet (Monad); its reused
+    // address is pinned by its own test below, and the record has to come back with phase 1.
+    const live = existsSync(path.join(deployments, key, 'crosschain.json'));
+    if (!live) assert.ok(!existsSync(path.join(deployments, key)), `${key}: deployments/${key} without a crosschain.json`);
+    for (const { label, address } of live ? net.strategy.reusedProviders : []) {
       const file = path.join(deployments, key, `${label}Provider.json`);
       assert.ok(existsSync(file), `${key}: no deployment record ${label}Provider.json`);
       const record = JSON.parse(readFileSync(file, 'utf8'));
@@ -108,7 +114,11 @@ test('Monad is an Aave-only spoke whose single provider is also its entry', () =
   assert.equal(monad.usdc.toLowerCase(), chainConfigs[143].asset.toLowerCase(), 'the spoke asset is Monad USDC');
 
   // Aave is the only venue Monad has that this registry can name, so it is the whole strategy
-  // and therefore the entry provider, which has to stay uncapped.
+  // and therefore the entry provider, which has to stay uncapped. The address is the
+  // AaveV3Provider of the standalone Monad vault, created in transaction
+  // 0x9c3e0844750bb6273100c71165669d331125d15838b590415439bec53e648ccd. Its deployment
+  // record left the tree with the standalone vaults; it is
+  // deployments/monad/AaveV3Provider.json at commit 725e983, to restore with phase 1.
   assert.deepEqual(monad.strategy.reusedProviders, [
     { label: 'AaveV3', address: '0xAeEcf7F780e88B155df330434Ef29b2B077024e0' },
   ]);
